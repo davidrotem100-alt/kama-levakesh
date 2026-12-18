@@ -1,0 +1,23 @@
+name: Update prices
+on:
+  schedule:
+    - cron: '23 3 * * *'   # every day, about 05:23-06:23 Israel time
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: repo-write, cancel-in-progress: false }
+jobs:
+  prices:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download the Rami Levy online-store price list
+        run: python3 scripts/fetch_prices.py
+      - name: Save it
+        run: |
+          git config user.name "price-bot"
+          git config user.email "price-bot@users.noreply.github.com"
+          git add data/prices.json
+          git diff --cached --quiet && echo "no change" && exit 0
+          git commit -m "עדכון מחירים"
+          git push

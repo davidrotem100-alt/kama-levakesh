@@ -1,0 +1,28 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.david.kamalevakesh'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.david.kamalevakesh'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+    signingConfigs {
+        release {
+            // A fixed key lets new versions install over old ones without losing recipes.
+            // The workflow creates release.p12 from the KEYSTORE_PASSWORD secret.
+            def ks = rootProject.file('release.p12')
+            if (ks.exists() && System.getenv('KEYSTORE_PASSWORD')) {
+                storeFile ks
+                storeType 'PKCS12'
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias 'app'
+                keyPassword System.getenv('KEYSTORE_PASSWORD')
+            }
+        }
+    }
+    buildTypes { release { minifyEnabled false; signingConfig signingConfigs.release } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}

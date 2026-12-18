@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#b0124f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="כמה לבקש?">
+<title>כמה לבקש?</title>
+<meta name="claude:search" content="אפליקציה לתמחור מתכונים לקונדיטוריה: מדביקים מתכון, האפליקציה מזהה את המצרכים, מוצאת את מחירם ברמי לוי אונליין, ומחשבת עלות, זמן עבודה ומחיר מומלץ לפי שכר לשעה ואחוז רווח.">
+<!--PWA-->
+<style>
+@font-face{font-family:Heebo;font-weight:100 900;font-display:swap;src:url(data:font/woff2;base64,/*FONT_HE*/) format("woff2");unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:Heebo;font-weight:100 900;font-display:swap;src:url(data:font/woff2;base64,/*FONT_LA*/) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+:root{color-scheme:light dark;
+  --bg:light-dark(#f6f3f4,#0d0b0c);--surf:light-dark(#fff,#181416);--surf2:light-dark(#f1ecee,#231d20);
+  --ink:light-dark(#1a1014,#f6f1f3);--mut:light-dark(#74666c,#a3959b);--line:light-dark(#e9e1e4,#2e262a);
+  --acc:#b0124f;--tint:light-dark(#fbe7ef,#3d0c20);--ok:light-dark(#0a8f4e,#3ddc84);--warn:light-dark(#b25e00,#ffb347);
+  --r:22px;--shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px light-dark(rgba(60,10,30,.07),rgba(0,0,0,.4))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.5 Heebo,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+svg{display:block}
+.wrap{max-width:720px;margin:0 auto;padding:0 18px}
+[hidden]{display:none!important}
+
+/* home */
+.hero{background:var(--acc);color:#fff;padding:30px 0 70px}
+.hero h1{margin:0;font-size:46px;line-height:1.05;font-weight:800;letter-spacing:-.02em}
+.hero p{margin:10px 0 0;font-size:17px;opacity:.9;max-width:28em}
+.chip{display:inline-flex;align-items:center;gap:8px;margin-top:16px;padding:7px 14px;border-radius:999px;background:rgba(255,255,255,.16);font-size:14px;font-weight:600}
+.chip i{width:8px;height:8px;border-radius:50%;background:#7dffb0}
+.chip.old i{background:#ffd27d}
+.newbtn{display:flex;align-items:center;gap:14px;width:100%;margin-top:-44px;padding:18px;border:0;border-radius:var(--r);background:var(--surf);box-shadow:var(--shadow);cursor:pointer;text-align:start}
+.newbtn .ic{width:56px;height:56px;border-radius:18px;background:var(--acc);color:#fff;display:grid;place-items:center;flex:none}
+.newbtn b{display:block;font-size:20px;color:var(--ink)}
+.newbtn span{color:var(--mut);font-size:14px}
+h2.sec{font-size:15px;color:var(--mut);font-weight:700;margin:28px 0 10px}
+.cards{display:grid;gap:10px}
+.card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:16px;border:0;border-radius:18px;background:var(--surf);box-shadow:var(--shadow);cursor:pointer;text-align:start;width:100%}
+.card b{font-size:18px;overflow-wrap:anywhere}
+.card .meta{grid-column:1}
+.card .price{grid-row:1/3;grid-column:2;text-align:end}
+.card .price strong{display:block;font-size:24px;color:var(--acc);line-height:1.1}
+.card .price small{color:var(--mut);font-size:12px}
+.empty{color:var(--mut);text-align:center;padding:24px 10px;background:var(--surf);border-radius:18px}
+.links{display:flex;gap:8px;margin:22px 0 40px}
+.links button{flex:1;min-height:50px;border:0;border-radius:16px;background:var(--surf);box-shadow:var(--shadow);font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+
+/* screens */
+.view{min-height:100dvh;padding-bottom:40px;animation:in .25s cubic-bezier(.2,.8,.2,1)}
+@keyframes in{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:none}}
+.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.top .wrap{display:flex;align-items:center;gap:12px;min-height:64px}
+.top h2{margin:0;font-size:21px;font-weight:800;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.icb{width:44px;height:44px;flex:none;border-radius:50%;border:0;background:var(--surf);box-shadow:var(--shadow);display:grid;place-items:center;cursor:pointer}
+.saved{font-size:13px;color:var(--ok);font-weight:600;opacity:0;transition:opacity .3s}
+.saved.on{opacity:1}
+.step{margin-top:16px;padding:18px;border-radius:var(--r);background:var(--surf);box-shadow:var(--shadow)}
+.step h3{display:flex;align-items:center;gap:10px;margin:0 0 4px;font-size:19px}
+.step h3 i{font-style:normal;width:30px;height:30px;border-radius:50%;background:var(--tint);color:var(--acc);display:grid;place-items:center;font-size:15px;font-weight:800;flex:none}
+.step>p{margin:0 0 12px;color:var(--mut);font-size:14px}
+label.f{display:block;font-size:14px;font-weight:600;color:var(--mut);margin:12px 0 6px}
+input[type=text],input[type=number],input[type=search],select,textarea{width:100%;font-size:16px;min-height:50px;padding:10px 14px;border:1px solid transparent;border-radius:14px;background:var(--surf2);color:var(--ink)}
+textarea{min-height:170px;resize:vertical;line-height:1.5}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--acc);background:var(--surf)}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.btn{min-height:50px;padding:0 18px;border:0;border-radius:14px;font-weight:700;font-size:16px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.p{background:var(--acc);color:#fff}
+.btn.s{background:var(--surf2)}
+.btn.w{width:100%}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btns .btn{flex:1 1 140px}
+.file{position:relative;overflow:hidden}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.hint{color:var(--mut);font-size:13px;margin:8px 0 0}
+
+/* ingredient rows */
+.ing{display:grid;gap:8px;margin-top:6px}
+.it{padding:12px;border-radius:16px;background:var(--surf2)}
+.it .l1{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.it .nm{font-weight:700;font-size:16px;background:transparent;min-height:40px;padding:6px 8px;border-radius:10px}
+.it .nm:focus{background:var(--surf)}
+.it .cost{font-weight:800;font-size:17px;white-space:nowrap}
+.it .l2{display:grid;grid-template-columns:90px minmax(0,1fr) 44px;gap:6px;margin-top:6px}
+.it .l2 input,.it .l2 select{min-height:44px;background:var(--surf);padding:6px 10px}
+.it .del{width:44px;height:44px;border:0;border-radius:12px;background:var(--surf);cursor:pointer;display:grid;place-items:center}
+.prod{display:flex;align-items:center;gap:10px;width:100%;margin-top:8px;padding:8px 10px;border:1px dashed var(--line);border-radius:12px;background:transparent;text-align:start;cursor:pointer;font-size:14px}
+.prod .pn{flex:1;overflow-wrap:anywhere;line-height:1.35}
+.prod .pn small{display:block;color:var(--mut)}
+.prod .ch{color:var(--acc);font-weight:700;flex:none}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn);margin-inline-start:4px;vertical-align:1px}
+.it.bad .prod{border-color:var(--warn)}
+.warn{color:var(--warn);font-size:13px;margin-top:6px}
+.total{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-weight:700}
+.total strong{font-size:22px}
+
+/* result */
+.result{margin-top:16px;padding:22px 18px;border-radius:var(--r);background:var(--acc);color:#fff;box-shadow:0 14px 34px rgba(176,18,79,.3)}
+.result .lbl{font-size:15px;opacity:.85}
+.result .big{font-size:52px;font-weight:800;line-height:1.05;letter-spacing:-.02em;margin:4px 0}
+.result .sub{font-size:16px;opacity:.9}
+.bars{display:grid;gap:10px;margin-top:18px}
+.bar .t{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px}
+.bar .tr{height:10px;border-radius:6px;background:rgba(255,255,255,.18);overflow:hidden}
+.bar .tr i{display:block;height:100%;border-radius:6px;background:#fff}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}
+.facts div{background:rgba(255,255,255,.13);border-radius:14px;padding:10px 12px}
+.facts b{display:block;font-size:20px}
+.facts span{font-size:13px;opacity:.85}
+
+/* dialogs */
+dialog{border:0;border-radius:24px;padding:18px;background:var(--surf);color:var(--ink);width:min(94vw,560px);max-height:88dvh;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h3{margin:0 0 10px;font-size:20px}
+.res{display:grid;gap:6px;margin-top:10px;max-height:52dvh;overflow:auto}
+.res button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 12px;border:0;border-radius:12px;background:var(--surf2);text-align:start;cursor:pointer}
+.res button b{font-weight:600;font-size:15px;line-height:1.35}
+.res button span{color:var(--mut);font-size:13px}
+.res button strong{grid-row:1/3;grid-column:2;align-self:center;font-size:16px}
+.res button.on{outline:2px solid var(--acc)}
+details{margin-top:12px}
+summary{cursor:pointer;font-weight:700;color:var(--acc);min-height:40px;display:flex;align-items:center}
+.toast{position:fixed;inset-inline:0;bottom:30px;margin:auto;width:max-content;max-width:90vw;padding:10px 18px;border-radius:999px;background:var(--ink);color:var(--bg);font-weight:600;z-index:20;opacity:0;transform:translateY(10px);transition:.2s;pointer-events:none}
+.toast.on{opacity:1;transform:none}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #2a7fff;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-cake" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V12a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9M3 21h18M4 15c1.5 1 3 1 4 0s2.5-1 4 0 2.5 1 4 0 2.5-1 4 0M12 10V7M12 4.5c.6 0 1-.5 1-1.1C13 2.8 12 2 12 2s-1 .8-1 1.4c0 .6.4 1.1 1 1.1z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></symbol>
+  <symbol id="i-magic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 4 1 2 2 1-2 1-1 2-1-2-2-1 2-1zM5 20 16 9M18 14l.7 1.3L20 16l-1.3.7L18 18l-.7-1.3L16 16l1.3-.7z"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></symbol>
+</svg>
+
+<!-- home -->
+<div id="home">
+  <div class="hero"><div class="wrap">
+    <h1>כמה לבקש?</h1>
+    <p>מדביקים מתכון, ומקבלים עלות מדויקת לפי מחירי רמי לוי ומחיר מומלץ ללקוח.</p>
+    <span class="chip" id="priceChip"><i></i><span id="priceTxt">טוען מחירים…</span></span>
+  </div></div>
+  <div class="wrap">
+    <button class="newbtn" id="newRecipe"><span class="ic"><svg width="28" height="28"><use href="#i-plus"/></svg></span><span><b>מתכון חדש</b><span>מדביקים או טוענים מתכון</span></span></button>
+    <h2 class="sec">המתכונים שלי</h2>
+    <div class="cards" id="list"></div>
+    <div class="links"><button id="goSettings"><svg width="20" height="20"><use href="#i-gear"/></svg>הגדרות וגיבוי</button></div>
+  </div>
+</div>
+
+<!-- recipe -->
+<section class="view" id="v-recipe" hidden>
+  <div class="top"><div class="wrap">
+    <button class="icb back" aria-label="חזרה"><svg width="22" height="22"><use href="#i-back"/></svg></button>
+    <h2 id="rTitle">מתכון חדש</h2><span class="saved" id="savedTag">נשמר</span>
+    <button class="icb" id="rDelete" aria-label="מחיקת המתכון"><svg width="20" height="20"><use href="#i-trash"/></svg></button>
+  </div></div>
+  <div class="wrap">
+    <div class="step">
+      <h3><i>1</i>המתכון</h3>
+      <label class="f" for="rName">שם</label>
+      <input type="text" id="rName" placeholder="למשל: עוגת גבינה פירורים">
+      <label class="f" for="rText">טקסט המתכון</label>
+      <textarea id="rText" placeholder="מדביקים כאן את המתכון, עם רשימת המצרכים והכמויות. למשל:&#10;2 כוסות קמח&#10;200 גרם חמאה&#10;3 ביצים"></textarea>
+      <div class="btns">
+        <button class="btn p" id="rParse"><svg width="20" height="20"><use href="#i-magic"/></svg>זיהוי מצרכים</button>
+        <label class="btn s file"><svg width="20" height="20"><use href="#i-file"/></svg>טעינה מקובץ<input type="file" id="rFile" accept=".txt,.pdf,text/plain,application/pdf"></label>
+      </div>
+      <p class="hint">אפשר גם לשתף מתכון ישר מוואטסאפ או מהדפדפן לאפליקציה (שיתוף ← "כמה לבקש?").</p>
+    </div>
+
+    <div class="step" id="sIng" hidden>
+      <h3><i>2</i>מצרכים ועלות</h3>
+      <p>בודקים שהכמות והמוצר נכונים. לחיצה על המוצר מחליפה אותו.</p>
+      <div class="ing" id="ing"></div>
+      <div class="btns"><button class="btn s" id="addRow"><svg width="18" height="18"><use href="#i-plus"/></svg>הוספת מצרך</button></div>
+      <div class="total"><span>עלות המצרכים לכמות אחת</span><strong id="ingTotal">₪0</strong></div>
+    </div>
+
+    <div class="step" id="sTime" hidden>
+      <h3><i>3</i>זמן עבודה</h3>
+      <p>כמה זמן לוקח להכין, כולל אפייה, קירור וקישוט שדורשים ממך עבודה.</p>
+      <div class="row2">
+        <div><label class="f" for="t1">כמות אחת (דקות)</label><input type="number" inputmode="numeric" id="t1" min="0" placeholder="למשל 90"></div>
+        <div><label class="f" for="t2">כמות כפולה (דקות)</label><input type="number" inputmode="numeric" id="t2" min="0" placeholder="למשל 130"></div>
+      </div>
+      <label class="f" for="yield">כמה יחידות יוצאות מכמות אחת?</label>
+      <input type="number" inputmode="numeric" id="yield" min="1" placeholder="למשל 1 עוגה, או 24 עוגיות">
+    </div>
+
+    <div class="step" id="sPrice" hidden>
+      <h3><i>4</i>תמחור</h3>
+      <div class="row2">
+        <div><label class="f" for="nBatch">כמה כמויות בהזמנה?</label><input type="number" inputmode="decimal" id="nBatch" min="0.5" step="0.5" value="1"></div>
+        <div><label class="f" for="extras">עלויות נוספות לכמות (₪)</label><input type="number" inputmode="decimal" id="extras" min="0" step="0.5" placeholder="אריזה, גז…"></div>
+      </div>
+      <div class="row2">
+        <div><label class="f" for="rate">שכר לשעה (₪)</label><input type="number" inputmode="decimal" id="rate" min="0"></div>
+        <div><label class="f" for="profit">אחוז רווח</label><input type="number" inputmode="decimal" id="profit" min="0"></div>
+      </div>
+    </div>
+
+    <div class="result" id="result" hidden>
+      <div class="lbl" id="resLbl">מחיר מומלץ להזמנה</div>
+      <div class="big" id="resPrice">₪0</div>
+      <div class="sub" id="resSub"></div>
+      <div class="bars" id="resBars"></div>
+      <div class="facts" id="resFacts"></div>
+      <div class="btns"><button class="btn" style="background:#fff;color:var(--acc)" id="shareQuote"><svg width="18" height="18"><use href="#i-share"/></svg>שיתוף הפירוט</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- settings -->
+<section class="view" id="v-settings" hidden>
+  <div class="top"><div class="wrap"><button class="icb back" aria-label="חזרה"><svg width="22" height="22"><use href="#i-back"/></svg></button><h2>הגדרות וגיבוי</h2></div></div>
+  <div class="wrap">
+    <div class="step">
+      <h3>ברירות מחדל למתכון חדש</h3>
+      <div class="row2">
+        <div><label class="f" for="dRate">שכר לשעה (₪)</label><input type="number" inputmode="decimal" id="dRate" min="0"></div>
+        <div><label class="f" for="dProfit">אחוז רווח</label><input type="number" inputmode="decimal" id="dProfit" min="0"></div>
+      </div>
+      <label class="f" for="dExtras">עלויות נוספות לכמות (₪)</label><input type="number" inputmode="decimal" id="dExtras" min="0" step="0.5">
+      <label class="f" for="dRound">עיגול המחיר המומלץ כלפי מעלה</label>
+      <select id="dRound"><option value="1">לשקל הקרוב</option><option value="5">ל-5 ₪</option><option value="10">ל-10 ₪</option></select>
+    </div>
+    <div class="step">
+      <h3>מחירים</h3>
+      <p id="sPriceInfo"></p>
+      <button class="btn p w" id="refresh">עדכון מחירים עכשיו</button>
+      <p class="hint">המחירים מגיעים מהקבצים שרמי לוי מפרסם לפי חוק שקיפות המחירים, לסניף האונליין. הם מתעדכנים כל יום.</p>
+    </div>
+    <div class="step">
+      <h3>גיבוי</h3>
+      <p>לפני שמוחקים או מחליפים את האפליקציה, שומרים גיבוי של כל המתכונים, ואז משחזרים אותו.</p>
+      <div class="btns"><button class="btn s" id="bkShare"><svg width="18" height="18"><use href="#i-share"/></svg>שמירת גיבוי</button>
+        <label class="btn s file">שחזור מגיבוי<input type="file" id="bkFile" accept=".json,application/json,text/plain"></label></div>
+    </div>
+  </div>
+</section>
+
+<dialog id="dlgProd">
+  <h3 id="pTitle">בחירת מוצר</h3>
+  <input type="search" id="pQ" placeholder="חיפוש ברמי לוי" aria-label="חיפוש מוצר" enterkeyhint="search">
+  <div class="res" id="pRes"></div>
+  <details id="pManual"><summary>אין ברמי לוי? מחיר ידני</summary>
+    <label class="f" for="mName">שם המוצר</label><input type="text" id="mName">
+    <div class="row2">
+      <div><label class="f" for="mPrice">מחיר (₪)</label><input type="number" inputmode="decimal" id="mPrice" min="0" step="0.1"></div>
+      <div><label class="f" for="mAmt">גודל האריזה</label><input type="number" inputmode="decimal" id="mAmt" min="0"></div>
+    </div>
+    <label class="f" for="mBase">יחידת מידה של האריזה</label>
+    <select id="mBase"><option value="g">גרם</option><option value="ml">מ"ל</option><option value="u">יחידות</option></select>
+    <div class="btns"><button class="btn p" id="mSave">שימוש במחיר הזה</button></div>
+  </details>
+  <div class="btns"><button class="btn s" id="pClose">סגירה</button></div>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script type="text/plain" id="pdfjsMain">/*PDFJS*/</script>
+<script type="text/plain" id="pdfjsWorker">/*PDFJSW*/</script>
+<script>window.PRICE_URL=/*PRICE_URL*/;window.PRICES_BUNDLED=/*PRICES*/;</script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ico=(n,s=20)=>`<svg width="${s}" height="${s}"><use href="#i-${n}"/></svg>`;
+const ils=n=>'₪'+(Math.round(n*100)/100).toLocaleString('he-IL',{minimumFractionDigits:n<100&&n%1?2:0,maximumFractionDigits:2});
+const num=v=>{const x=parseFloat(String(v).replace(',','.'));return isFinite(x)?x:0};
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+let tt=0;const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2400)};
+
+/* ================= prices ================= */
+let P={updated:'',items:[]},byCode=new Map(),norm=[];
+function setPrices(d){
+  P=d;byCode=new Map(d.items.map(x=>[x[0],x]));norm=d.items.map(x=>' '+x[1].replace(/["'״׳]/g,'').toLowerCase()+' ');
+  const dt=new Date(d.updated),days=(Date.now()-dt)/864e5;
+  $('priceTxt').textContent=isNaN(days)?'אין מחירים':`מחירי רמי לוי אונליין · ${dt.toLocaleDateString('he-IL')}`;
+  $('priceChip').classList.toggle('old',days>7);
+  $('sPriceInfo').textContent=`${d.items.length.toLocaleString('he-IL')} מוצרים · עודכן ב-${dt.toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'})}`;
+}
+function loadPrices(){
+  let best=window.PRICES_BUNDLED&&window.PRICES_BUNDLED.items?window.PRICES_BUNDLED:null;
+  try{const c=JSON.parse(localStorage.getItem('prices')||'null');if(c&&(!best||c.updated>best.updated))best=c}catch(e){}
+  if(best)setPrices(best);
+}
+async function refreshPrices(manual){
+  try{
+    const r=await fetch(PRICE_URL+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;
+    const d=await r.json();if(!d.items||d.items.length<1000)throw 0;
+    if(!P.updated||d.updated>=P.updated){setPrices(d);try{localStorage.setItem('prices',JSON.stringify(d))}catch(e){}}
+    if(manual)toast('המחירים עודכנו');
+    if(cur)recalc();
+  }catch(e){if(manual)toast('לא הצלחתי לעדכן. צריך חיבור לאינטרנט.')}
+}
+
+/* ================= recipe parsing ================= */
+const UNITS=[['cup','כוס'],['tbsp','כף'],['tsp','כפית'],['g','גרם'],['kg','ק"ג'],['ml','מ"ל'],['l','ליטר'],['u','יחידות'],['pack','חבילות'],['pinch','קורט']];
+const UNIT_RX=[
+  [/^(כוסות|כוס)(?![א-ת])/,'cup'],[/^(כפות|כף)(?![א-ת])/,'tbsp'],[/^(כפיות|כפית)(?![א-ת])/,'tsp'],
+  [/^(ק"ג|ק״ג|קג|קילו|קילוגרם)(?![א-ת])/,'kg'],[/^(גרם|גר'|גר׳|גר|ג'|ג׳|ג)(?![א-ת])/,'g'],[/^(מ"ל|מ״ל|מל|מיליליטר)(?![א-ת])/,'ml'],[/^(ליטרים|ליטר)(?![א-ת])/,'l'],
+  [/^(יחידות|יחידה|יח'|יח׳)(?![א-ת])/,'u'],
+  [/^(חבילות|חבילה|חבילת|שקיות|שקית|קופסאות|קופסה|קופסת|מיכלים|מיכל|פחיות|פחית|חפיסות|חפיסה|חפיסת|טבלאות|טבלה|טבלת|גביעים|גביע|צנצנת)(?![א-ת])/,'pack'],
+  [/^(קורט|קמצוץ)(?![א-ת])/,'pinch']];
+const WORDNUM={'אחת':1,'אחד':1,'שתיים':2,'שניים':2,'שתי':2,'שני':2,'שלוש':3,'שלושה':3,'שלושת':3,'ארבע':4,'ארבעה':4,'ארבעת':4,'חמש':5,'חמישה':5,'חמשת':5,'שש':6,'שישה':6,'שבע':7,'שבעה':7,'שמונה':8,'תשע':9,'תשעה':9,'עשר':10,'עשרה':10,'חצי':.5,'רבע':.25,'שליש':1/3};
+const VFRAC={'½':.5,'¼':.25,'¾':.75,'⅓':1/3,'⅔':2/3,'⅛':.125};
+/* reads a number at the start of s; returns [value, rest] or null */
+function readNum(s){
+  s=s.replace(/^(\d+)\s*([½¼¾⅓⅔⅛])/,(m,a,b)=>a+' '+b);
+  let m=s.match(/^(\d+)\s+(\d+)\/(\d+)(?!\d)/);if(m)return[+m[1]+m[2]/m[3],s.slice(m[0].length)];
+  m=s.match(/^(\d+)\/(\d+)(?!\d)/);if(m)return[m[1]/m[2],s.slice(m[0].length)];
+  m=s.match(/^(\d+(?:[.,]\d+)?)\s*(?:-|–|עד)\s*(\d+(?:[.,]\d+)?)/);if(m)return[(num(m[1])+num(m[2]))/2,s.slice(m[0].length)];
+  m=s.match(/^(\d+(?:[.,]\d+)?)(\s+[½¼¾⅓⅔⅛])?/);if(m)return[num(m[1])+(m[2]?VFRAC[m[2].trim()]:0),s.slice(m[0].length)];
+  m=s.match(/^[½¼¾⅓⅔⅛]/);if(m)return[VFRAC[m[0]],s.slice(1)];
+  m=s.match(/^שלושת\s+רבעי(?![א-ת])/);if(m)return[.75,s.slice(m[0].length)];
+  m=s.match(/^([א-ת]+)(?![א-ת])/);if(m&&WORDNUM[m[1]]!=null)return[WORDNUM[m[1]],s.slice(m[0].length)];
+  return null;
+}
+function readUnit(s){for(const [rx,u] of UNIT_RX){const m=s.match(rx);if(m)return[u,s.slice(m[0].length)]}return null}
+/* "2 כוסות קמח", "קמח - 2 כוסות", "כוס וחצי סוכר", "3 ביצים" */
+function parseLine(line){
+  let s=line.replace(/^[\s\-–•*·◦▪●○]+/,'').replace(/^\d+[.)]\s+/,'').replace(/\s+/g,' ').trim();
+  if(!s||/[:׃]$/.test(s)&&s.split(' ').length<=4)return null;
+  const tryAt=str=>{
+    let q=null,u=null,r=str;
+    const n=readNum(r);if(n){q=n[0];r=n[1].trim()}
+    const un=readUnit(r);if(un){u=un[0];r=un[1].trim();if(q==null)q=1}
+    if(q==null)return null;
+    const extra=r.match(/^ו(חצי|רבע)(?![א-ת])/);if(extra){q+=extra[1]==='חצי'?.5:.25;r=r.slice(extra[0].length).trim()}
+    r=r.replace(/^(של|מ)\s+/,'');
+    return{q,u,r};
+  };
+  let p=tryAt(s),name;
+  if(p)name=p.r;
+  else{
+    const m=s.match(/^(.*?)[\s\-–:,]+((?:\d|[½¼¾⅓⅔⅛]|חצי|רבע).*)$/);
+    if(m){p=tryAt(m[2]);if(p){name=m[1]+(p.r?' '+p.r:'')}}
+  }
+  if(!p){
+    if(s.split(' ').length>6)return null;
+    return{name:s,qty:'',unit:'u'};
+  }
+  name=(name||'').replace(/\([^)]*\)/g,'').replace(/[,;].*$/,'').trim();
+  if(!name||name.split(' ').length>9)return null;
+  return{name,qty:Math.round(p.q*1000)/1000,unit:p.u||'u'};
+}
+function parseRecipe(text){
+  const lines=text.split(/\r?\n/);
+  let a=lines.findIndex(l=>/^\s*(מצרכים|רכיבים|מרכיבים|חומרים|המצרכים|הרכיבים)(?![א-ת])/.test(l));
+  let b=lines.findIndex((l,i)=>i>a&&/^\s*(אופן\s+ה?הכנה|דרך\s+ה?הכנה|הוראות(\s+הכנה)?|ההכנה|הכנה)\s*:?\s*$/.test(l));
+  const part=lines.slice(a>=0?a+1:0,b>a?b:undefined);
+  const rows=[];
+  for(const l of part){
+    const r=parseLine(l);if(!r)continue;
+    if(a<0&&r.qty==='')continue; /* without an ingredients heading, only lines with amounts count */
+    rows.push(r);
+  }
+  return rows;
+}
+
+/* ================= units and matching ================= */
+/* grams per cup (240 ml), for turning cups and spoons into weight */
+const DENS=[['קמח שקדים',100],['קמח מלא',130],['קמח כוסמין',130],['קמח',140],['אבקת סוכר',120],['סוכר חום',220],['סוכר',200],['קקאו',100],['קורנפלור',130],['עמילן',130],['אבקת אפייה',190],['אבקת אפיה',190],['סודה לשתייה',220],['סודה',220],['מלח',290],['שמרים',130],['חמאה',227],['מרגרינה',227],['שמן',220],['חלב',245],['שמנת',240],['מים',240],['גבינה',240],['יוגורט',245],['דבש',340],['סילאן',340],['ריבת חלב',300],['ריבה',320],['טחינה',260],['שקדים טחונים',100],['שקדים',140],['אגוזי לוז',135],['אגוזים',120],['פקאן',110],['קוקוס',85],['שיבולת שועל',90],['פרג',140],['צימוקים',150],['שוקולד צ\'יפס',170],['שוקולד',170],['פירורי',110],['ביסקוויט',110],['אורז',200],['קמח תפוחי אדמה',160],['ג\'לטין',150],['סוכר וניל',200],['תמצית',240],['ליקר',240],['קפה',90],['קינמון',125]];
+const ML={cup:240,tbsp:15,tsp:5};
+const density=name=>{for(const [k,g] of DENS)if(name.includes(k))return g/240;return null};
+/* how much of the product's base unit (g / ml / u) the row needs; null if it can't be worked out */
+function needed(row,prod){
+  const q=num(row.qty),u=row.unit;if(!q&&u!=='pinch')return null;
+  if(u==='pinch')return 0;
+  if(u==='pack')return{packs:q};
+  const base=prod.base,d=density(row.name);
+  let g=null,ml=null,n=null;
+  if(u==='g')g=q;else if(u==='kg')g=q*1000;else if(u==='ml')ml=q;else if(u==='l')ml=q*1000;else if(ML[u])ml=q*ML[u];else if(u==='u')n=q;
+  if(base==='u')return n!=null?n:null;
+  if(base==='g'){if(g!=null)return g;if(ml!=null)return ml*(d||1);return null}
+  if(base==='ml'){if(ml!=null)return ml;if(g!=null)return g/(d||1);return null}
+  return null;
+}
+const rowCost=(row,prod)=>{
+  if(!prod)return null;const n=needed(row,prod);if(n==null)return null;
+  if(n.packs!=null)return n.packs*prod.price;
+  return n/prod.amount*prod.price;
+};
+const STOP=/(?:^|\s)(רכה|רך|מומסת|מומס|קרה|קר|קרים|קרות|בטמפרטורת החדר|בטמפ' החדר|מנופה|מנופה|מוקצפת|גדולות|גדולה|גדול|בינוניות|בינונית|קטנות|קטנה|קטן|טריות|טרייה|טרי|מגורדת|מגורד|קצוצים|קצוץ|לקישוט|להברשה|לפי הטעם|נוספת|נוסף|בערך|כ-?)(?=\s|$)/g;
+const ALIAS=[[/^ביצה$|^ביצים/,'ביצים'],[/^חלמונים?$|^חלבונים?$/,'ביצים'],[/^שמנת$/,'שמנת מתוקה'],[/^קמח$/,'קמח לבן'],[/^סוכר$/,'סוכר לבן'],[/^שמן$/,'שמן קנולה'],[/^וניל$|^תמצית וניל/,'תמצית וניל'],[/^שוקולד$/,'שוקולד מריר']];
+function coreName(n){
+  let s=n.replace(/["'״׳]/g,'').replace(STOP,' ').replace(/\s+/g,' ').trim().toLowerCase();
+  for(const [rx,a] of ALIAS)if(rx.test(s))return a;
+  return s;
+}
+const unitPrice=x=>x[2]/x[3];
+function search(q,limit=40){
+  q=q.replace(/["'״׳]/g,'').toLowerCase().trim();if(!q)return[];
+  const toks=q.split(/\s+/),out=[];
+  for(let i=0;i<norm.length;i++){
+    const n=norm[i];let ok=true;for(const t of toks)if(!n.includes(t)){ok=false;break}
+    if(!ok)continue;
+    let sc=0;
+    if(n.startsWith(' '+toks[0]+' '))sc+=30;else if(n.startsWith(' '+toks[0]))sc+=12;
+    if(n.includes(' '+q+' '))sc+=10;
+    sc-=n.length/12;
+    out.push([sc,P.items[i]]);
+  }
+  out.sort((a,b)=>b[0]-a[0]);
+  return out.slice(0,limit).map(x=>x[1]);
+}
+/* best guess: among the top matches that start with the name, the cheapest per gram/ml/unit */
+function autoPick(row){
+  const q=coreName(row.name);if(!q)return null;
+  const top=search(q,60);if(!top.length)return null;
+  const head=top.filter(x=>(' '+x[1].replace(/["'״׳]/g,'').toLowerCase()+' ').startsWith(' '+q+' '));
+  let pool=(head.length?head:top.slice(0,8));
+  const wantU=row.unit==='u'||row.unit==='pack';
+  const fit=pool.filter(x=>wantU?x[4]==='u'||row.unit==='pack':x[4]!=='u');if(fit.length)pool=fit;
+  pool=pool.slice().sort((a,b)=>unitPrice(a)-unitPrice(b));
+  return pool[0];
+}
+const asProd=x=>({code:x[0],name:x[1],price:x[2],amount:x[3],base:x[4]});
+const live=p=>{if(!p||p.manual)return p;const x=byCode.get(p.code);return x?asProd(x):p};
+const BASE={g:'גרם',ml:'מ"ל',u:'יח\''};
+function pkg(p){
+  if(p.base==='g')return p.amount>=1000?(p.amount/1000)+' ק"ג':p.amount+' גרם';
+  if(p.base==='ml')return p.amount>=1000?(p.amount/1000)+' ליטר':p.amount+' מ"ל';
+  return p.amount+' יח\'';
+}
+function per(p){
+  if(p.base==='u')return ils(p.price/p.amount)+' ליח\'';
+  return ils(p.price/p.amount*1000)+(p.base==='g'?' לק"ג':' לליטר');
+}
+
+/* ================= data ================= */
+const S=Object.assign({rate:60,profit:30,extras:0,round:5},store.get('settings',{}));
+let recipes=store.get('recipes',[]);
+let MAP=store.get('map',{}); /* core ingredient name -> chosen product */
+let cur=null;
+const saveAll=()=>{store.set('recipes',recipes);store.set('map',MAP)};
+let svT=0;
+function touch(){
+  if(!cur)return;cur.updated=Date.now();
+  if(!recipes.includes(cur))recipes.unshift(cur);
+  clearTimeout(svT);svT=setTimeout(()=>{saveAll();$('savedTag').classList.add('on');setTimeout(()=>$('savedTag').classList.remove('on'),1200)},400);
+}
+
+/* ================= calculation ================= */
+function calc(r){
+  let ing=0,missing=0;
+  for(const row of r.rows){const c=rowCost(row,live(row.prod));if(c==null){if(row.unit!=='pinch')missing++}else ing+=c}
+  const n=Math.max(num(r.n)||1,.01),t1=num(r.t1),t2=num(r.t2);
+  const minutes=t1?(t2?t1+(t2-t1)*(n-1):t1*n):0;
+  const rate=r.rate!==''&&r.rate!=null?num(r.rate):S.rate,profit=r.profit!==''&&r.profit!=null?num(r.profit):S.profit;
+  const extras=(r.extras!==''&&r.extras!=null?num(r.extras):S.extras)*n;
+  const ingN=ing*n,labor=minutes/60*rate,cost=ingN+extras+labor,exact=cost*(1+profit/100);
+  const step=num(S.round)||1,price=Math.ceil(exact/step-1e-9)*step;
+  const units=(num(r.yield)||0)*n;
+  return{ing,ingN,minutes,labor,extras,cost,exact,price,profit:price-cost,units,n,missing,rate};
+}
+
+/* ================= screens ================= */
+function route(){
+  const h=location.hash.slice(1);
+  $('home').hidden=!!h;$('v-recipe').hidden=!h.startsWith('r-')&&h!=='new';$('v-settings').hidden=h!=='settings';
+  if(!h){cur=null;renderList()}
+  else if(h==='settings')fillSettings();
+  else if(h==='new'){if(!cur||recipes.includes(cur))openRecipe(newRecipe())}
+  else if(h.startsWith('r-')){const r=recipes.find(x=>x.id===h.slice(2));if(r){if(cur!==r)openRecipe(r)}else location.hash=''}
+  window.scrollTo(0,0);
+}
+addEventListener('hashchange',route);
+document.querySelectorAll('.back').forEach(b=>b.addEventListener('click',()=>{if(history.length>1)history.back();else location.hash=''}));
+$('newRecipe').addEventListener('click',()=>{cur=null;location.hash='new'});
+$('goSettings').addEventListener('click',()=>location.hash='settings');
+
+function renderList(){
+  $('list').innerHTML=recipes.length?recipes.map(r=>{const c=calc(r);return`<button class="card" data-id="${esc(r.id)}">
+    <b>${esc(r.name||'מתכון בלי שם')}</b>
+    <span class="meta hint" style="margin:0">${r.rows.length} מצרכים · מצרכים ${ils(c.ing)}${c.minutes?` · ${Math.round(c.minutes)} דק'`:''}</span>
+    <span class="price"><strong>${ils(c.price)}</strong><small>${c.units?`${ils(c.price/c.units)} ליחידה`:'מחיר מומלץ'}</small></span></button>`}).join('')
+    :'<div class="empty">עוד אין מתכונים. לוחצים על "מתכון חדש" ומדביקים מתכון.</div>';
+}
+$('list').addEventListener('click',e=>{const b=e.target.closest('.card');if(b)location.hash='r-'+b.dataset.id});
+
+const newRecipe=(text='')=>({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:'',text,rows:[],t1:'',t2:'',yield:'',n:1,extras:'',rate:'',profit:'',updated:Date.now()});
+const FIELDS=['t1','t2','yield','extras','rate','profit'];
+function openRecipe(r){
+  cur=r;
+  $('rTitle').textContent=r.name||'מתכון חדש';$('rName').value=r.name;$('rText').value=r.text;
+  for(const f of FIELDS)$(f).value=r[f]??'';
+  $('nBatch').value=r.n||1;
+  $('rate').placeholder=S.rate;$('profit').placeholder=S.profit;$('extras').placeholder=S.extras||'אריזה, גז…';
+  $('rDelete').hidden=!recipes.includes(r);
+  renderRows();
+}
+function renderRows(){
+  const r=cur,show=r.rows.length>0;
+  ['sIng','sTime','sPrice','result'].forEach(id=>$(id).hidden=!show);
+  $('ing').innerHTML=r.rows.map((row,i)=>{
+    const p=live(row.prod);
+    return`<div class="it" data-i="${i}">
+      <div class="l1"><input class="nm" type="text" data-k="name" value="${esc(row.name)}" aria-label="שם המצרך"><span class="cost" id="c${i}"></span></div>
+      <div class="l2"><input type="number" inputmode="decimal" data-k="qty" value="${esc(row.qty)}" aria-label="כמות" step="any" min="0">
+        <select data-k="unit" aria-label="יחידה">${UNITS.map(([k,l])=>`<option value="${k}" ${k===row.unit?'selected':''}>${l}</option>`).join('')}</select>
+        <button class="del" data-del="${i}" aria-label="הסרת המצרך">${ico('x',18)}</button></div>
+      <button class="prod" data-pick="${i}">${p?`<span class="pn">${esc(p.name)}${row.auto?'<span class="badge">כדאי לבדוק</span>':''}<small>${p.manual?'מחיר ידני':'רמי לוי'} · ${pkg(p)} · ${ils(p.price)} · ${per(p)}</small></span>`:'<span class="pn">לא נמצא מוצר מתאים<small>לחיצה כדי לבחור</small></span>'}<span class="ch">החלפה</span></button>
+      <div class="warn" id="w${i}" hidden></div></div>`}).join('');
+  recalc();
+}
+function recalc(){
+  const r=cur;if(!r)return;
+  r.rows.forEach((row,i)=>{
+    const p=live(row.prod),c=rowCost(row,p),el=$('c'+i),w=$('w'+i);if(!el)return;
+    el.textContent=c==null?'—':ils(c);
+    let msg='';
+    if(!p)msg='צריך לבחור מוצר';
+    else if(row.unit!=='pinch'&&!num(row.qty))msg='חסרה כמות';
+    else if(c==null)msg=p.base==='u'?'המוצר נמכר ביחידות. בחרו יחידות או חבילות.':'אי אפשר להמיר את היחידה הזו למשקל. בחרו גרם או מ"ל.';
+    w.textContent=msg;w.hidden=!msg;w.parentElement.classList.toggle('bad',!!msg);
+  });
+  const c=calc(r);
+  $('ingTotal').textContent=ils(c.ing);
+  $('resLbl').textContent=c.n===1?'מחיר מומלץ לכמות אחת':`מחיר מומלץ ל-${c.n} כמויות`;
+  $('resPrice').textContent=ils(c.price);
+  $('resSub').textContent=(c.units?`${ils(c.price/c.units)} ליחידה · ${c.units} יחידות`:'')+(c.missing?`${c.units?' · ':''}חסרים ${c.missing} מצרכים בחישוב`:'');
+  const parts=[['מצרכים',c.ingN],['עבודה',c.labor],['עלויות נוספות',c.extras],['רווח',c.profit]].filter(x=>x[1]>0.004),mx=Math.max(...parts.map(x=>x[1]),1);
+  $('resBars').innerHTML=parts.map(([l,v])=>`<div class="bar"><div class="t"><span>${l}</span><b>${ils(v)}</b></div><div class="tr"><i style="width:${v/mx*100}%"></i></div></div>`).join('');
+  const h=Math.floor(c.minutes/60),m=Math.round(c.minutes%60);
+  $('resFacts').innerHTML=`<div><b>${ils(c.cost)}</b><span>עלות כוללת (עם שכר)</span></div><div><b>${c.minutes?(h?h+' ש\' ':'')+(m?m+' דק\'':''):'—'}</b><span>זמן עבודה</span></div>`+
+    `<div><b>${ils(c.ingN+c.extras)}</b><span>הוצאה מהכיס</span></div><div><b>${c.minutes?ils((c.price-c.ingN-c.extras)/(c.minutes/60)):'—'}</b><span>מה שנשאר לך לשעה</span></div>`;
+}
+/* inputs */
+$('rName').addEventListener('input',e=>{cur.name=e.target.value;$('rTitle').textContent=cur.name||'מתכון חדש';touch()});
+$('rText').addEventListener('input',e=>{cur.text=e.target.value;touch()});
+for(const f of FIELDS)$(f).addEventListener('input',e=>{cur[f]=e.target.value;recalc();touch()});
+$('nBatch').addEventListener('input',e=>{cur.n=num(e.target.value)||1;recalc();touch()});
+$('ing').addEventListener('input',e=>{
+  const k=e.target.dataset.k;if(!k)return;const i=+e.target.closest('.it').dataset.i,row=cur.rows[i];
+  row[k]=k==='qty'?e.target.value:e.target.value;recalc();touch();
+});
+$('ing').addEventListener('change',e=>{
+  const k=e.target.dataset.k,i=+e.target.closest('.it')?.dataset.i;
+  if(k==='name'){const row=cur.rows[i];const m=MAP[coreName(row.name)];if(m){row.prod=m;row.auto=false}else if(!row.prod){const x=autoPick(row);if(x){row.prod=asProd(x);row.auto=true}}renderRows();touch()}
+});
+$('ing').addEventListener('click',e=>{
+  const d=e.target.closest('[data-del]');if(d){cur.rows.splice(+d.dataset.del,1);renderRows();touch();return}
+  const p=e.target.closest('[data-pick]');if(p)openPicker(+p.dataset.pick);
+});
+$('addRow').addEventListener('click',()=>{cur.rows.push({name:'',qty:'',unit:'g',prod:null,auto:false});renderRows();touch();const all=document.querySelectorAll('#ing .nm');all[all.length-1]?.focus()});
+$('rParse').addEventListener('click',()=>{
+  const rows=parseRecipe($('rText').value);
+  if(!rows.length){toast('לא מצאתי מצרכים. בדקו שיש כמויות, למשל "2 כוסות קמח".');return}
+  if(cur.rows.length&&!confirm('להחליף את רשימת המצרכים הקיימת?'))return;
+  cur.rows=rows.map(r=>{const key=coreName(r.name),m=MAP[key];if(m)return{...r,prod:m,auto:false};const x=autoPick(r);return{...r,prod:x?asProd(x):null,auto:!!x}});
+  if(!cur.name){const first=$('rText').value.split('\n').map(s=>s.trim()).find(s=>s&&!parseLine(s)?.qty);if(first&&first.length<50){cur.name=first;$('rName').value=first;$('rTitle').textContent=first}}
+  renderRows();touch();$('sIng').scrollIntoView({behavior:'smooth',block:'start'});
+  toast(`נמצאו ${rows.length} מצרכים`);
+});
+$('rDelete').addEventListener('click',()=>{if(!confirm('למחוק את המתכון?'))return;recipes=recipes.filter(x=>x!==cur);saveAll();cur=null;location.hash=''});
+/* load from a file */
+let pdfReady=null;
+const pdfjs=()=>pdfReady||(pdfReady=new Promise(res=>{const s=document.createElement('script');s.textContent=$('pdfjsMain').textContent;document.head.append(s);pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([$('pdfjsWorker').textContent],{type:'text/javascript'}));res(pdfjsLib)}));
+$('rFile').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    let text;
+    if(/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name)){
+      const lib=await pdfjs(),d=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise,out=[];
+      for(let i=1;i<=d.numPages;i++){const tc=await (await d.getPage(i)).getTextContent();let line='',y=null;for(const it of tc.items){if(typeof it.str!=='string')continue;const yy=it.transform[5];if(y!==null&&Math.abs(yy-y)>3){out.push(line);line=''}line+=it.str;y=yy;if(it.hasEOL){out.push(line);line='';y=null}}if(line)out.push(line)}
+      text=out.join('\n');
+    }else text=await f.text();
+    if(!text.trim()){toast('לא נמצא טקסט בקובץ');return}
+    $('rText').value=text;cur.text=text;if(!cur.name){cur.name=f.name.replace(/\.[^.]+$/,'');$('rName').value=cur.name;$('rTitle').textContent=cur.name}
+    touch();$('rParse').click();
+  }catch(err){toast('לא הצלחתי לקרוא את הקובץ')}
+});
+/* text shared into the Android app */
+window.sharedText=t=>{cur=newRecipe(t);location.hash='new';openRecipe(cur);setTimeout(()=>$('rParse').click(),100)};
+
+/* product picker */
+let pickI=-1;
+function openPicker(i){
+  pickI=i;const row=cur.rows[i];
+  $('pTitle').textContent='מוצר עבור: '+(row.name||'מצרך');
+  $('pQ').value=coreName(row.name);$('mName').value=row.name;$('mPrice').value='';$('mAmt').value='';$('pManual').open=false;
+  showResults();$('dlgProd').showModal();
+}
+function showResults(){
+  const row=cur.rows[pickI],sel=row.prod?.code,list=search($('pQ').value);
+  $('pRes').innerHTML=list.length?list.map(x=>{const p=asProd(x);return`<button data-code="${esc(p.code)}" class="${p.code===sel?'on':''}"><b>${esc(p.name)}</b><span>${pkg(p)} · ${per(p)}</span><strong>${ils(p.price)}</strong></button>`}).join('')
+    :'<p class="hint">לא נמצא. נסו מילה אחרת, או מחיר ידני למטה.</p>';
+}
+$('pQ').addEventListener('input',showResults);
+$('pRes').addEventListener('click',e=>{
+  const b=e.target.closest('[data-code]');if(!b)return;const row=cur.rows[pickI];
+  row.prod=asProd(byCode.get(b.dataset.code));row.auto=false;MAP[coreName(row.name)]=row.prod;
+  $('dlgProd').close();renderRows();touch();
+});
+$('mSave').addEventListener('click',()=>{
+  const price=num($('mPrice').value),amount=num($('mAmt').value);if(!price||!amount){toast('צריך מחיר וגודל אריזה');return}
+  const row=cur.rows[pickI];row.prod={code:'m'+Date.now(),name:$('mName').value||row.name,price,amount,base:$('mBase').value,manual:true};row.auto=false;
+  MAP[coreName(row.name)]=row.prod;$('dlgProd').close();renderRows();touch();
+});
+$('pClose').addEventListener('click',()=>$('dlgProd').close());
+
+/* share the quote */
+$('shareQuote').addEventListener('click',()=>{
+  const r=cur,c=calc(r),lines=[`${r.name||'מתכון'}`,``,`מחיר: ${ils(c.price)}`+(c.units?` (${ils(c.price/c.units)} ליחידה, ${c.units} יחידות)`:''),``,`מצרכים: ${ils(c.ingN)}`,`עבודה: ${Math.round(c.minutes)} דקות, ${ils(c.labor)}`];
+  if(c.extras)lines.push(`עלויות נוספות: ${ils(c.extras)}`);lines.push(`רווח: ${ils(c.profit)}`,``,'פירוט מצרכים:');
+  r.rows.forEach(row=>{const p=live(row.prod),k=rowCost(row,p);lines.push(`• ${row.name} ${row.qty} ${UNITS.find(u=>u[0]===row.unit)?.[1]||''}: ${k==null?'—':ils(k*c.n)}`)});
+  const t=lines.join('\n');
+  if(window.Android&&Android.shareText)Android.shareText(t);else if(navigator.share)navigator.share({text:t}).catch(()=>{});else navigator.clipboard?.writeText(t).then(()=>toast('הפירוט הועתק'));
+});
+
+/* settings */
+function fillSettings(){$('dRate').value=S.rate;$('dProfit').value=S.profit;$('dExtras').value=S.extras;$('dRound').value=S.round}
+[['dRate','rate'],['dProfit','profit'],['dExtras','extras'],['dRound','round']].forEach(([id,k])=>$(id).addEventListener('input',e=>{S[k]=num(e.target.value);store.set('settings',S)}));
+$('refresh').addEventListener('click',()=>refreshPrices(true));
+$('bkShare').addEventListener('click',()=>{
+  const data=JSON.stringify({app:'kama-levakesh',v:1,saved:new Date().toISOString(),settings:S,recipes,map:MAP});
+  const name=`גיבוי מתכונים ${new Date().toLocaleDateString('he-IL').replace(/\//g,'-')}.json`;
+  if(window.Android&&Android.saveFile)Android.saveFile(name,data);
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=name;document.body.append(a);a.click();a.remove()}
+});
+$('bkFile').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const d=JSON.parse(await f.text());if(d.app!=='kama-levakesh'||!Array.isArray(d.recipes))throw 0;
+    if(!confirm(`לשחזר ${d.recipes.length} מתכונים? מתכונים עם אותו שם יוחלפו.`))return;
+    const ids=new Set(d.recipes.map(r=>r.id));recipes=[...d.recipes,...recipes.filter(r=>!ids.has(r.id))];
+    MAP={...MAP,...(d.map||{})};Object.assign(S,d.settings||{});store.set('settings',S);saveAll();fillSettings();toast('הגיבוי שוחזר');
+  }catch(err){toast('זה לא קובץ גיבוי של האפליקציה')}
+});
+
+loadPrices();route();
+if(navigator.onLine!==false)refreshPrices(false);
+if(!window.Android&&'serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>

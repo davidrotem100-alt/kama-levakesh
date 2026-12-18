@@ -1,0 +1,47 @@
+name: Build APK
+on:
+  push:
+    branches: [main]
+    paths: ['src.html', 'build.py', 'android/**', '.github/workflows/apk.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: repo-write, cancel-in-progress: false }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      PRICE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data/prices.json
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - name: Build the app page (with today's prices inside)
+        run: python3 build.py
+      - name: Create the signing key once (only if the KEYSTORE_PASSWORD secret is set)
+        if: env.KEYSTORE_PASSWORD != ''
+        run: |
+          if [ ! -f android/release.p12 ]; then
+            keytool -genkeypair -keystore android/release.p12 -storetype PKCS12 -alias app -keyalg RSA -keysize 2048 \
+              -validity 20000 -storepass "$KEYSTORE_PASSWORD" -keypass "$KEYSTORE_PASSWORD" -dname "CN=Kama Levakesh"
+            git config user.name "build-bot"; git config user.email "build-bot@users.noreply.github.com"
+            git add android/release.p12 && git commit -m "מפתח חתימה (מוצפן בסיסמה)" && git pull --rebase && git push
+          fi
+      - name: Build
+        run: |
+          if [ -n "$KEYSTORE_PASSWORD" ]; then
+            gradle -p android assembleRelease --no-daemon
+            cp android/app/build/outputs/apk/release/app-release.apk kama-levakesh.apk
+          else
+            gradle -p android assembleDebug --no-daemon
+            cp android/app/build/outputs/apk/debug/app-debug.apk kama-levakesh.apk
+          fi
+      - name: Publish the APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete apk -y --cleanup-tag || true
+          gh release create apk kama-levakesh.apk --title "כמה לבקש? - קובץ התקנה לאנדרואיד" --notes "להורדה בטלפון: kama-levakesh.apk" --latest
