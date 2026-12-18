@@ -125,6 +125,22 @@ dialog h3{margin:0 0 10px;font-size:20px}
 .res button strong{grid-row:1/3;grid-column:2;align-self:center;font-size:16px}
 .res button.on{outline:2px solid var(--acc)}
 details{margin-top:12px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:14px;background:var(--surf2)}
+.seg button{min-height:44px;border:0;border-radius:11px;background:transparent;font-weight:700;cursor:pointer}
+.seg button.on{background:var(--acc);color:#fff}
+.kind{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;vertical-align:2px;margin-inline-start:6px}
+.kind.dairy{background:light-dark(#e3efff,#10264a);color:light-dark(#1959b8,#8cbcff)}
+.kind.parve{background:light-dark(#e2f6ea,#0e2e1c);color:light-dark(#0a7a42,#6fe0a1)}
+.newbtn.ev{margin-top:10px}
+.newbtn.ev .ic{background:var(--ink);color:var(--bg)}
+.ptime{font-size:13px;opacity:.85;margin-top:14px}
+.ext{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:8px;align-items:center;margin-top:8px}
+.ext label{font-weight:600}
+.ext input{min-height:44px}
+.it .l3{display:grid;grid-template-columns:110px minmax(0,1fr) 44px;gap:8px;align-items:center;margin-top:6px}
+.it .l3 input{min-height:44px;background:var(--surf);padding:6px 10px}
+.it .l3 small{color:var(--mut);font-size:13px;line-height:1.35}
+.claude{background:rgba(255,255,255,.16)!important;color:#fff!important}
 summary{cursor:pointer;font-weight:700;color:var(--acc);min-height:40px;display:flex;align-items:center}
 .toast{position:fixed;inset-inline:0;bottom:30px;margin:auto;width:max-content;max-width:90vw;padding:10px 18px;border-radius:999px;background:var(--ink);color:var(--bg);font-weight:600;z-index:20;opacity:0;transform:translateY(10px);transition:.2s;pointer-events:none}
 .toast.on{opacity:1;transform:none}
@@ -154,6 +170,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   </div></div>
   <div class="wrap">
     <button class="newbtn" id="newRecipe"><span class="ic"><svg width="28" height="28"><use href="#i-plus"/></svg></span><span><b>מתכון חדש</b><span>מדביקים או טוענים מתכון</span></span></button>
+    <button class="newbtn ev" id="newEvent"><span class="ic"><svg width="28" height="28"><use href="#i-cake"/></svg></span><span><b>הצעת מחיר לאירוע</b><span>כמה מנות, חלבי או פרווה, ותפריט מוצע</span></span></button>
+    <div id="evWrap" hidden><h2 class="sec">הצעות לאירועים</h2><div class="cards" id="evList"></div></div>
     <h2 class="sec">המתכונים שלי</h2>
     <div class="cards" id="list"></div>
     <div class="links"><button id="goSettings"><svg width="20" height="20"><use href="#i-gear"/></svg>הגדרות וגיבוי</button></div>
@@ -190,7 +208,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     </div>
 
     <div class="step" id="sTime" hidden>
-      <h3><i>3</i>זמן עבודה</h3>
+      <h3><i>3</i>זמן עבודה ופרטים</h3>
       <p>כמה זמן לוקח להכין, כולל אפייה, קירור וקישוט שדורשים ממך עבודה.</p>
       <div class="row2">
         <div><label class="f" for="t1">כמות אחת (דקות)</label><input type="number" inputmode="numeric" id="t1" min="0" placeholder="למשל 90"></div>
@@ -198,6 +216,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       </div>
       <label class="f" for="yield">כמה יחידות יוצאות מכמות אחת?</label>
       <input type="number" inputmode="numeric" id="yield" min="1" placeholder="למשל 1 עוגה, או 24 עוגיות">
+      <p class="hint">חשוב להצעות לאירועים: ככה האפליקציה יודעת כמה כמויות להכין.</p>
+      <label class="f" for="rKind">חלבי או פרווה?</label>
+      <select id="rKind"><option value="" id="rKindAuto">זיהוי אוטומטי</option><option value="dairy">חלבי</option><option value="parve">פרווה</option></select>
     </div>
 
     <div class="step" id="sPrice" hidden>
@@ -206,10 +227,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         <div><label class="f" for="nBatch">כמה כמויות בהזמנה?</label><input type="number" inputmode="decimal" id="nBatch" min="0.5" step="0.5" value="1"></div>
         <div><label class="f" for="extras">עלויות נוספות לכמות (₪)</label><input type="number" inputmode="decimal" id="extras" min="0" step="0.5" placeholder="אריזה, גז…"></div>
       </div>
-      <div class="row2">
-        <div><label class="f" for="rate">שכר לשעה (₪)</label><input type="number" inputmode="decimal" id="rate" min="0"></div>
-        <div><label class="f" for="profit">אחוז רווח</label><input type="number" inputmode="decimal" id="profit" min="0"></div>
-      </div>
+      <p class="hint" id="globalTxt"></p>
     </div>
 
     <div class="result" id="result" hidden>
@@ -218,7 +236,63 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       <div class="sub" id="resSub"></div>
       <div class="bars" id="resBars"></div>
       <div class="facts" id="resFacts"></div>
-      <div class="btns"><button class="btn" style="background:#fff;color:var(--acc)" id="shareQuote"><svg width="18" height="18"><use href="#i-share"/></svg>שיתוף הפירוט</button></div>
+      <div class="ptime"></div>
+      <div class="btns"><button class="btn" style="background:#fff;color:var(--acc)" id="shareQuote"><svg width="18" height="18"><use href="#i-share"/></svg>שיתוף הפירוט</button>
+        <button class="btn claude" id="askClaudeR"><svg width="18" height="18"><use href="#i-magic"/></svg>התייעצות עם Claude</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- event -->
+<section class="view" id="v-event" hidden>
+  <div class="top"><div class="wrap">
+    <button class="icb back" aria-label="חזרה"><svg width="22" height="22"><use href="#i-back"/></svg></button>
+    <h2 id="eTitle">הצעה לאירוע</h2><span class="saved" id="eSaved">נשמר</span>
+    <button class="icb" id="eDelete" aria-label="מחיקת ההצעה"><svg width="20" height="20"><use href="#i-trash"/></svg></button>
+  </div></div>
+  <div class="wrap">
+    <div class="step">
+      <h3><i>1</i>פרטי האירוע</h3>
+      <label class="f" for="eName">לקוח או אירוע</label>
+      <input type="text" id="eName" placeholder="למשל: בר מצווה של נועם">
+      <div class="row2">
+        <div><label class="f" for="ePortions">כמה מנות?</label><input type="number" inputmode="numeric" id="ePortions" min="1" placeholder="למשל 200"></div>
+        <div><label class="f" for="eDate">תאריך</label><input type="text" id="eDate" placeholder="למשל 12.3"></div>
+      </div>
+      <label class="f">חלבי או פרווה?</label>
+      <div class="seg" id="eKind"><button data-k="dairy">חלבי</button><button data-k="parve">פרווה</button><button data-k="any">לא משנה</button></div>
+      <label class="f" for="eTypes">כמה סוגי קינוחים?</label>
+      <input type="number" inputmode="numeric" id="eTypes" min="1" placeholder="ריק: האפליקציה תחליט לפי מספר המנות">
+      <div class="btns"><button class="btn p" id="eSuggest"><svg width="20" height="20"><use href="#i-magic"/></svg>הצעת תפריט מהמתכונים שלי</button></div>
+      <p class="hint" id="eHint"></p>
+    </div>
+    <div class="step" id="eMenu" hidden>
+      <h3><i>2</i>התפריט</h3>
+      <p>אפשר לשנות כמה מנות מכל קינוח, להוסיף או להוריד.</p>
+      <div class="ing" id="eItems"></div>
+      <label class="f" for="eAdd">הוספת קינוח</label>
+      <select id="eAdd"></select>
+      <div class="total"><span>סה"כ מנות בתפריט</span><strong id="eCount">0</strong></div>
+    </div>
+    <div class="step" id="eExtra" hidden>
+      <h3><i>3</i>תוספות</h3>
+      <p>נוספות למחיר כמו שהן, בלי אחוז רווח. משאירים ריק אם לא צריך.</p>
+      <div class="ext"><label for="x_delivery">משלוח</label><input type="number" inputmode="decimal" id="x_delivery" min="0" placeholder="₪"></div>
+      <div class="ext"><label for="x_setup">הקמה והגשה במקום</label><input type="number" inputmode="decimal" id="x_setup" min="0" placeholder="₪"></div>
+      <div class="ext"><label for="x_ware">כלי הגשה ואריזות</label><input type="number" inputmode="decimal" id="x_ware" min="0" placeholder="₪"></div>
+      <div class="ext"><label for="x_other">אחר</label><input type="number" inputmode="decimal" id="x_other" min="0" placeholder="₪"></div>
+    </div>
+    <div class="result" id="eResult" hidden>
+      <div class="lbl">מחיר מומלץ לאירוע</div>
+      <div class="big" id="ePrice">₪0</div>
+      <div class="sub" id="eSub"></div>
+      <div class="bars" id="eBars"></div>
+      <div class="facts" id="eFacts"></div>
+      <div class="ptime"></div>
+      <div class="btns"><button class="btn" style="background:#fff;color:var(--acc)" id="eShare"><svg width="18" height="18"><use href="#i-share"/></svg>הצעה ללקוח</button>
+        <button class="btn claude" id="eShop">רשימת קניות</button>
+        <button class="btn claude" id="askClaudeE"><svg width="18" height="18"><use href="#i-magic"/></svg>התייעצות עם Claude</button></div>
+      <p class="hint" style="color:#fff;opacity:.8">"התייעצות עם Claude" שולח את כל הנתונים לאפליקציית Claude (בוחרים בה ברשימת השיתוף), כדי לקבל עצה על התפריט והמחיר. נכלל במנוי הרגיל.</p>
     </div>
   </div>
 </section>
@@ -228,12 +302,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <div class="top"><div class="wrap"><button class="icb back" aria-label="חזרה"><svg width="22" height="22"><use href="#i-back"/></svg></button><h2>הגדרות וגיבוי</h2></div></div>
   <div class="wrap">
     <div class="step">
-      <h3>ברירות מחדל למתכון חדש</h3>
+      <h3>שכר ורווח</h3>
+      <p>חלים על כל המתכונים ועל כל ההצעות לאירועים.</p>
       <div class="row2">
         <div><label class="f" for="dRate">שכר לשעה (₪)</label><input type="number" inputmode="decimal" id="dRate" min="0"></div>
         <div><label class="f" for="dProfit">אחוז רווח</label><input type="number" inputmode="decimal" id="dProfit" min="0"></div>
       </div>
-      <label class="f" for="dExtras">עלויות נוספות לכמות (₪)</label><input type="number" inputmode="decimal" id="dExtras" min="0" step="0.5">
+      <label class="f" for="dExtras">עלויות נוספות לכמות, במתכון חדש (₪)</label><input type="number" inputmode="decimal" id="dExtras" min="0" step="0.5">
       <label class="f" for="dRound">עיגול המחיר המומלץ כלפי מעלה</label>
       <select id="dRound"><option value="1">לשקל הקרוב</option><option value="5">ל-5 ₪</option><option value="10">ל-10 ₪</option></select>
     </div>
@@ -241,7 +316,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       <h3>מחירים</h3>
       <p id="sPriceInfo"></p>
       <button class="btn p w" id="refresh">עדכון מחירים עכשיו</button>
-      <p class="hint">המחירים מגיעים מהקבצים שרמי לוי מפרסם לפי חוק שקיפות המחירים, לסניף האונליין. הם מתעדכנים כל יום.</p>
+      <p class="hint">המחירים מגיעים מהקבצים שרמי לוי מפרסם לפי חוק שקיפות המחירים, לסניף האונליין. הם מתעדכנים כל שעה, והאפליקציה בודקת אותם מחדש בכל פעם שפותחים מתכון או הצעה.</p>
     </div>
     <div class="step">
       <h3>גיבוי</h3>
@@ -333,20 +408,30 @@ function setPrices(d){
   $('priceTxt').textContent=isNaN(days)?'אין מחירים':`מחירי רמי לוי אונליין · ${dt.toLocaleDateString('he-IL')}`;
   $('priceChip').classList.toggle('old',days>7);
   $('sPriceInfo').textContent=`${d.items.length.toLocaleString('he-IL')} מוצרים · עודכן ב-${dt.toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'})}`;
+  showPtime();
 }
+let checking=false,lastCheck=0;
+function showPtime(){
+  const dt=new Date(P.updated),t=isNaN(dt)?'אין מחירים':`מחירי רמי לוי אונליין מ-${dt.toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}`;
+  document.querySelectorAll('.ptime').forEach(e=>e.textContent=checking?'בודק מחירים עדכניים ברמי לוי…':t);
+}
+/* every quote re-checks prices (at most once every few minutes) */
+function freshPrices(){if(Date.now()-lastCheck>3*60e3&&navigator.onLine!==false)refreshPrices(false)}
 function loadPrices(){
   let best=window.PRICES_BUNDLED&&window.PRICES_BUNDLED.items?window.PRICES_BUNDLED:null;
   try{const c=JSON.parse(localStorage.getItem('prices')||'null');if(c&&(!best||c.updated>best.updated))best=c}catch(e){}
   if(best)setPrices(best);
 }
 async function refreshPrices(manual){
+  lastCheck=Date.now();checking=true;showPtime();
   try{
     const r=await fetch(PRICE_URL+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;
     const d=await r.json();if(!d.items||d.items.length<1000)throw 0;
     if(!P.updated||d.updated>=P.updated){setPrices(d);try{localStorage.setItem('prices',JSON.stringify(d))}catch(e){}}
     if(manual)toast('המחירים עודכנו');
-    if(cur)recalc();
+    if(cur)recalc();if(ev)evRender();
   }catch(e){if(manual)toast('לא הצלחתי לעדכן. צריך חיבור לאינטרנט.')}
+  checking=false;showPtime();
 }
 
 /* ================= recipe parsing ================= */
@@ -417,6 +502,9 @@ function parseRecipe(text){
 /* grams per cup (240 ml), for turning cups and spoons into weight */
 const DENS=[['קמח שקדים',100],['קמח מלא',130],['קמח כוסמין',130],['קמח',140],['אבקת סוכר',120],['סוכר חום',220],['סוכר',200],['קקאו',100],['קורנפלור',130],['עמילן',130],['אבקת אפייה',190],['אבקת אפיה',190],['סודה לשתייה',220],['סודה',220],['מלח',290],['שמרים',130],['חמאה',227],['מרגרינה',227],['שמן',220],['חלב',245],['שמנת',240],['מים',240],['גבינה',240],['יוגורט',245],['דבש',340],['סילאן',340],['ריבת חלב',300],['ריבה',320],['טחינה',260],['שקדים טחונים',100],['שקדים',140],['אגוזי לוז',135],['אגוזים',120],['פקאן',110],['קוקוס',85],['שיבולת שועל',90],['פרג',140],['צימוקים',150],['שוקולד צ\'יפס',170],['שוקולד',170],['פירורי',110],['ביסקוויט',110],['אורז',200],['קמח תפוחי אדמה',160],['ג\'לטין',150],['סוכר וניל',200],['תמצית',240],['ליקר',240],['קפה',90],['קינמון',125]];
 const ML={cup:240,tbsp:15,tsp:5};
+/* grams per piece, for "3 לימונים" when the product is sold by the kilo */
+const PIECE=[['לימון',110],['תפוז',200],['תפוח',180],['בננ',130],['אגס',180],['גזר',100],['תמר',10],['תות',15]];
+const pieceG=name=>{for(const [k,g] of PIECE)if(name.includes(k))return g;return null};
 const density=name=>{for(const [k,g] of DENS)if(name.includes(k))return g/240;return null};
 /* how much of the product's base unit (g / ml / u) the row needs; null if it can't be worked out */
 function needed(row,prod){
@@ -427,7 +515,7 @@ function needed(row,prod){
   let g=null,ml=null,n=null;
   if(u==='g')g=q;else if(u==='kg')g=q*1000;else if(u==='ml')ml=q;else if(u==='l')ml=q*1000;else if(ML[u])ml=q*ML[u];else if(u==='u')n=q;
   if(base==='u')return n!=null?n:null;
-  if(base==='g'){if(g!=null)return g;if(ml!=null)return ml*(d||1);return null}
+  if(base==='g'){if(g!=null)return g;if(ml!=null)return ml*(d||1);if(n!=null&&pieceG(row.name))return n*pieceG(row.name);return null}
   if(base==='ml'){if(ml!=null)return ml;if(g!=null)return g/(d||1);return null}
   return null;
 }
@@ -437,7 +525,7 @@ const rowCost=(row,prod)=>{
   return n/prod.amount*prod.price;
 };
 const STOP=/(?:^|\s)(רכה|רך|מומסת|מומס|קרה|קר|קרים|קרות|בטמפרטורת החדר|בטמפ' החדר|מנופה|מנופה|מוקצפת|גדולות|גדולה|גדול|בינוניות|בינונית|קטנות|קטנה|קטן|טריות|טרייה|טרי|מגורדת|מגורד|קצוצים|קצוץ|לקישוט|להברשה|לפי הטעם|נוספת|נוסף|בערך|כ-?)(?=\s|$)/g;
-const ALIAS=[[/^ביצה$|^ביצים/,'ביצים'],[/^חלמונים?$|^חלבונים?$/,'ביצים'],[/^שמנת$/,'שמנת מתוקה'],[/^קמח$/,'קמח לבן'],[/^סוכר$/,'סוכר לבן'],[/^שמן$/,'שמן קנולה'],[/^וניל$|^תמצית וניל/,'תמצית וניל'],[/^שוקולד$/,'שוקולד מריר']];
+const ALIAS=[[/^שמנת צמחית|^קצפת צמחית|^ריץ/,'קצפת צמחית'],[/^ביצה$|^ביצים/,'ביצים'],[/^חלמונים?$|^חלבונים?$/,'ביצים'],[/^שמנת$/,'שמנת מתוקה'],[/^קמח$/,'קמח לבן'],[/^סוכר$/,'סוכר לבן'],[/^שמן$/,'שמן קנולה'],[/^וניל$|^תמצית וניל/,'תמצית וניל'],[/^שוקולד$/,'שוקולד מריר']];
 function coreName(n){
   let s=n.replace(/["'״׳]/g,'').replace(STOP,' ').replace(/\s+/g,' ').trim().toLowerCase();
   for(const [rx,a] of ALIAS)if(rx.test(s))return a;
@@ -462,9 +550,11 @@ function search(q,limit=40){
 /* best guess: among the top matches that start with the name, the cheapest per gram/ml/unit */
 function autoPick(row){
   const q=coreName(row.name);if(!q)return null;
-  const top=search(q,60);if(!top.length)return null;
-  const head=top.filter(x=>(' '+x[1].replace(/["'״׳]/g,'').toLowerCase()+' ').startsWith(' '+q+' '));
-  let pool=(head.length?head:top.slice(0,8));
+  const starts=(x,w)=>(' '+x[1].replace(/["'״׳]/g,'').toLowerCase()+' ').startsWith(' '+w+' ');
+  let top=search(q,60),head=top.filter(x=>starts(x,q));
+  if(!head.length){const one=q.replace(/(ים|ות)$/,'');if(one!==q&&one.length>1){const t2=search(one,60),h2=t2.filter(x=>starts(x,one));if(h2.length){top=t2;head=h2}}}
+  if(!top.length)return null;
+  let pool=(head.length?head:top.slice(0,3));
   const wantU=row.unit==='u'||row.unit==='pack';
   const fit=pool.filter(x=>wantU?x[4]==='u'||row.unit==='pack':x[4]!=='u');if(fit.length)pool=fit;
   pool=pool.slice().sort((a,b)=>unitPrice(a)-unitPrice(b));
@@ -487,8 +577,9 @@ function per(p){
 const S=Object.assign({rate:60,profit:30,extras:0,round:5},store.get('settings',{}));
 let recipes=store.get('recipes',[]);
 let MAP=store.get('map',{}); /* core ingredient name -> chosen product */
-let cur=null;
-const saveAll=()=>{store.set('recipes',recipes);store.set('map',MAP)};
+let events=store.get('events',[]);
+let cur=null,ev=null;
+const saveAll=()=>{store.set('recipes',recipes);store.set('map',MAP);store.set('events',events)};
 let svT=0;
 function touch(){
   if(!cur)return;cur.updated=Date.now();
@@ -497,12 +588,12 @@ function touch(){
 }
 
 /* ================= calculation ================= */
-function calc(r){
+function calc(r,nOver){
   let ing=0,missing=0;
   for(const row of r.rows){const c=rowCost(row,live(row.prod));if(c==null){if(row.unit!=='pinch')missing++}else ing+=c}
-  const n=Math.max(num(r.n)||1,.01),t1=num(r.t1),t2=num(r.t2);
+  const n=nOver!=null?nOver:Math.max(num(r.n)||1,.01),t1=num(r.t1),t2=num(r.t2);
   const minutes=t1?(t2?t1+(t2-t1)*(n-1):t1*n):0;
-  const rate=r.rate!==''&&r.rate!=null?num(r.rate):S.rate,profit=r.profit!==''&&r.profit!=null?num(r.profit):S.profit;
+  const rate=num(S.rate),profit=num(S.profit);
   const extras=(r.extras!==''&&r.extras!=null?num(r.extras):S.extras)*n;
   const ingN=ing*n,labor=minutes/60*rate,cost=ingN+extras+labor,exact=cost*(1+profit/100);
   const step=num(S.round)||1,price=Math.ceil(exact/step-1e-9)*step;
@@ -510,11 +601,24 @@ function calc(r){
   return{ing,ingN,minutes,labor,extras,cost,exact,price,profit:price-cost,units,n,missing,rate};
 }
 
+/* ================= dairy / parve ================= */
+const DAIRY=/(^|[^א-ת])(חמאה|חלב(?![א-ת])|שמנת|גבינ|יוגורט|מסקרפונ|ריקוטה|קצפת|קוטג|שוקולד לבן|שוקולד חלב)/;
+const NOTDAIRY=/חמאת בוטנים|מרגרינה|בטעם חמאה|חלב (קוקוס|סויה|שקדים|שיבולת|אורז)|צמחי|פרווה|טבעוני|ללא חלב/;
+const rowDairy=row=>{const p=live(row.prod),t=p&&!p.manual?p.name:row.name||'';return !NOTDAIRY.test(t)&&DAIRY.test(t)};
+const autoKind=r=>r.rows.some(rowDairy)?'dairy':'parve';
+const kindOf=r=>r.kind==='dairy'||r.kind==='parve'?r.kind:autoKind(r);
+const KIND={dairy:'חלבי',parve:'פרווה',any:'חלבי או פרווה'};
+const kindTag=k=>`<span class="kind ${k}">${KIND[k]}</span>`;
+
 /* ================= screens ================= */
 function route(){
   const h=location.hash.slice(1);
   $('home').hidden=!!h;$('v-recipe').hidden=!h.startsWith('r-')&&h!=='new';$('v-settings').hidden=h!=='settings';
+  $('v-event').hidden=!h.startsWith('e-')&&h!=='ev';
+  if(!h.startsWith('e-')&&h!=='ev')ev=null;
   if(!h){cur=null;renderList()}
+  else if(h==='ev'){if(!ev||events.includes(ev))openEvent(newEvent())}
+  else if(h.startsWith('e-')){const e=events.find(x=>x.id===h.slice(2));if(e){if(ev!==e)openEvent(e)}else location.hash=''}
   else if(h==='settings')fillSettings();
   else if(h==='new'){if(!cur||recipes.includes(cur))openRecipe(newRecipe())}
   else if(h.startsWith('r-')){const r=recipes.find(x=>x.id===h.slice(2));if(r){if(cur!==r)openRecipe(r)}else location.hash=''}
@@ -524,6 +628,7 @@ addEventListener('hashchange',route);
 document.querySelectorAll('.back').forEach(b=>b.addEventListener('click',()=>{if(history.length>1)history.back();else location.hash=''}));
 $('newRecipe').addEventListener('click',()=>{cur=null;location.hash='new'});
 $('goSettings').addEventListener('click',()=>location.hash='settings');
+$('newEvent').addEventListener('click',()=>{ev=null;location.hash='ev'});
 
 function renderList(){
   $('list').innerHTML=recipes.length?recipes.map(r=>{const c=calc(r);return`<button class="card" data-id="${esc(r.id)}">
@@ -531,17 +636,25 @@ function renderList(){
     <span class="meta hint" style="margin:0">${r.rows.length} מצרכים · מצרכים ${ils(c.ing)}${c.minutes?` · ${Math.round(c.minutes)} דק'`:''}</span>
     <span class="price"><strong>${ils(c.price)}</strong><small>${c.units?`${ils(c.price/c.units)} ליחידה`:'מחיר מומלץ'}</small></span></button>`}).join('')
     :'<div class="empty">עוד אין מתכונים. לוחצים על "מתכון חדש" ומדביקים מתכון.</div>';
+  $('evWrap').hidden=!events.length;
+  $('evList').innerHTML=events.map(e=>{const c=evCalc(e);return`<button class="card" data-ev="${esc(e.id)}">
+    <b>${esc(e.name||'אירוע בלי שם')}</b>
+    <span class="meta hint" style="margin:0">${num(e.portions)||'?'} מנות · ${KIND[e.kind]}${e.date?' · '+esc(e.date):''}</span>
+    <span class="price"><strong>${ils(c.price)}</strong><small>${c.portions?ils(c.price/c.portions)+' למנה':'מחיר מומלץ'}</small></span></button>`}).join('');
 }
+$('evList').addEventListener('click',e=>{const b=e.target.closest('[data-ev]');if(b)location.hash='e-'+b.dataset.ev});
 $('list').addEventListener('click',e=>{const b=e.target.closest('.card');if(b)location.hash='r-'+b.dataset.id});
 
-const newRecipe=(text='')=>({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:'',text,rows:[],t1:'',t2:'',yield:'',n:1,extras:'',rate:'',profit:'',updated:Date.now()});
-const FIELDS=['t1','t2','yield','extras','rate','profit'];
+const newRecipe=(text='')=>({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:'',text,rows:[],t1:'',t2:'',yield:'',n:1,extras:'',kind:'',updated:Date.now()});
+const FIELDS=['t1','t2','yield','extras'];
 function openRecipe(r){
   cur=r;
   $('rTitle').textContent=r.name||'מתכון חדש';$('rName').value=r.name;$('rText').value=r.text;
   for(const f of FIELDS)$(f).value=r[f]??'';
   $('nBatch').value=r.n||1;
-  $('rate').placeholder=S.rate;$('profit').placeholder=S.profit;$('extras').placeholder=S.extras||'אריזה, גז…';
+  $('extras').placeholder=S.extras||'אריזה, גז…';$('rKind').value=r.kind||'';
+  $('globalTxt').innerHTML=`שכר ${ils(num(S.rate))} לשעה · רווח ${num(S.profit)}% (לכל המתכונים) · <a href="#settings" style="color:var(--acc);font-weight:700">שינוי בהגדרות</a>`;
+  freshPrices();
   $('rDelete').hidden=!recipes.includes(r);
   renderRows();
 }
@@ -571,7 +684,7 @@ function recalc(){
     w.textContent=msg;w.hidden=!msg;w.parentElement.classList.toggle('bad',!!msg);
   });
   const c=calc(r);
-  $('ingTotal').textContent=ils(c.ing);
+  $('ingTotal').textContent=ils(c.ing);$('rKindAuto').textContent='זיהוי אוטומטי: '+KIND[autoKind(r)];
   $('resLbl').textContent=c.n===1?'מחיר מומלץ לכמות אחת':`מחיר מומלץ ל-${c.n} כמויות`;
   $('resPrice').textContent=ils(c.price);
   $('resSub').textContent=(c.units?`${ils(c.price/c.units)} ליחידה · ${c.units} יחידות`:'')+(c.missing?`${c.units?' · ':''}חסרים ${c.missing} מצרכים בחישוב`:'');
@@ -585,6 +698,7 @@ function recalc(){
 $('rName').addEventListener('input',e=>{cur.name=e.target.value;$('rTitle').textContent=cur.name||'מתכון חדש';touch()});
 $('rText').addEventListener('input',e=>{cur.text=e.target.value;touch()});
 for(const f of FIELDS)$(f).addEventListener('input',e=>{cur[f]=e.target.value;recalc();touch()});
+$('rKind').addEventListener('change',e=>{cur.kind=e.target.value;touch()});
 $('nBatch').addEventListener('input',e=>{cur.n=num(e.target.value)||1;recalc();touch()});
 $('ing').addEventListener('input',e=>{
   const k=e.target.dataset.k;if(!k)return;const i=+e.target.closest('.it').dataset.i,row=cur.rows[i];
@@ -655,6 +769,22 @@ $('mSave').addEventListener('click',()=>{
 });
 $('pClose').addEventListener('click',()=>$('dlgProd').close());
 
+const shareOut=(t,msg)=>{if(window.Android&&Android.shareText)Android.shareText(t);else if(navigator.share)navigator.share({text:t}).catch(()=>{});else navigator.clipboard?.writeText(t).then(()=>toast(msg||'הטקסט הועתק'))};
+const hm=m=>{m=Math.round(m);const h=Math.floor(m/60),mm=m%60;return m?(h?h+' ש\' ':'')+(mm?mm+' דק\'':''):'—'};
+const uname=u=>UNITS.find(x=>x[0]===u)?.[1]||'';
+function recipeFacts(r){
+  const c=calc(r,1);
+  return `${r.name||'מתכון'} (${KIND[kindOf(r)]}): ${num(r.yield)?num(r.yield)+' יחידות בכמות':'כמות יחידות לא ידועה'}, זמן ${num(r.t1)||'?'} דק' לכמות ו-${num(r.t2)||'?'} דק' לכמות כפולה, מצרכים ${ils(c.ing)} לכמות, מחיר מומלץ ${ils(c.price)} לכמות${num(r.yield)?` (${ils(c.price/num(r.yield))} ליחידה)`:''}`;
+}
+$('askClaudeR').addEventListener('click',()=>{
+  const r=cur,c=calc(r),L=['אני קונדיטורית ומתמחרת מוצר. האפליקציה שלי חישבה את הנתונים הבאים לפי מחירי רמי לוי אונליין. אשמח לעצה.','',
+    `ההגדרות שלי: שכר ${ils(num(S.rate))} לשעה, רווח ${num(S.profit)}%.`,'',recipeFacts(r),'','המצרכים:'];
+  r.rows.forEach(row=>{const p=live(row.prod),k=rowCost(row,p);L.push(`- ${row.name} ${row.qty} ${uname(row.unit)}${p?` (${p.name}, ${ils(p.price)})`:''}: ${k==null?'לא חושב':ils(k)}`)});
+  L.push('',`ההזמנה: ${c.n} כמויות, ${c.units||'?'} יחידות, ${hm(c.minutes)} עבודה, מחיר מומלץ ${ils(c.price)}.`,'',
+    'שאלות:','1. המחיר נראה הגיוני ביחס למה שגובים בישראל על מוצר כזה?','2. איפה אפשר לחסוך במצרכים בלי לפגוע בטעם?','3. אם צריך גרסה פרווה (או חלבית), מה להחליף ואיך זה ישנה את העלות?');
+  shareOut(L.join('\n'),'הטקסט הועתק. מדביקים אותו בשיחה עם Claude.');
+});
+
 /* share the quote */
 $('shareQuote').addEventListener('click',()=>{
   const r=cur,c=calc(r),lines=[`${r.name||'מתכון'}`,``,`מחיר: ${ils(c.price)}`+(c.units?` (${ils(c.price/c.units)} ליחידה, ${c.units} יחידות)`:''),``,`מצרכים: ${ils(c.ingN)}`,`עבודה: ${Math.round(c.minutes)} דקות, ${ils(c.labor)}`];
@@ -664,12 +794,134 @@ $('shareQuote').addEventListener('click',()=>{
   if(window.Android&&Android.shareText)Android.shareText(t);else if(navigator.share)navigator.share({text:t}).catch(()=>{});else navigator.clipboard?.writeText(t).then(()=>toast('הפירוט הועתק'));
 });
 
+/* ================= event quote ================= */
+const XK=['delivery','setup','ware','other'],XL={delivery:'משלוח',setup:'הקמה והגשה במקום',ware:'כלי הגשה ואריזות',other:'תוספת'};
+const newEvent=()=>({id:'e'+Date.now().toString(36),name:'',date:'',portions:'',kind:'parve',types:'',items:[],add:{},updated:Date.now()});
+const batchesFor=(r,portions)=>{const y=num(r.yield)||1;return portions>0?Math.max(.5,Math.ceil(portions/y*2-1e-9)/2):0};
+function evCalc(e){
+  let ing=0,labor=0,extras=0,minutes=0,missing=0,portions=0;
+  const lines=[];
+  for(const it of e.items){
+    const r=recipes.find(x=>x.id===it.rid);if(!r)continue;
+    const q=num(it.portions),n=batchesFor(r,q);
+    const c=n?calc(r,n):null;
+    if(c){ing+=c.ingN;labor+=c.labor;extras+=c.extras;minutes+=c.minutes;missing+=c.missing}
+    portions+=q;lines.push({it,r,q,n,c});
+  }
+  const add=XK.reduce((a,k)=>a+num(e.add?.[k]),0);
+  const cost=ing+labor+extras,step=num(S.round)||1,food=cost?Math.ceil(cost*(1+num(S.profit)/100)/step-1e-9)*step:0;
+  return{lines,ing,labor,extras,minutes,missing,portions,add,cost,food,price:food+add,profit:food-cost};
+}
+const CATS=[['עוגיות',/עוגי|ביסקוט|מקרון|אלפחורס|רוגלך|קרמבו|כדורי/],['כוסות',/כוס|מוס|טירמיסו|פנקוטה|קרם|פודינג|טרייפל|פבלובה|מלבי/],['מאפים',/מאפ|קרואסון|שמרים|בבקה|דונאט|סופגני|פחזני|אקלר|רוגעלך/],['עוגות',/עוג|טורט|בראוני|פאי|טארט|שטרודל|רולדה|ריבועי/]];
+const cat=r=>{for(const [c,rx] of CATS)if(rx.test(r.name||''))return c;return 'אחר'};
+function suggest(e){
+  const P_=num(e.portions);if(!P_){toast('כמה מנות? ממלאים קודם את מספר המנות');$('ePortions').focus();return}
+  const fit=recipes.filter(r=>r.rows.length&&(e.kind!=='parve'||kindOf(r)==='parve'));
+  if(!fit.length){$('eHint').textContent=e.kind==='parve'?'אין עדיין מתכונים פרווה. אפשר להוסיף מתכון, או לסמן מתכון כפרווה במסך שלו.':'אין עדיין מתכונים. מוסיפים מתכונים במסך הבית.';return}
+  /* cheapest per portion first; recipes without a yield or time go last */
+  const perUnit=r=>{const y=num(r.yield);return y&&num(r.t1)?calc(r,1).price/y:1e9};
+  const sorted=fit.slice().sort((a,b)=>perUnit(a)-perUnit(b));
+  let k=num(e.types)||(P_<=60?2:P_<=150?3:4);k=Math.min(k,fit.length);
+  /* variety: take the best of each kind of dessert in turn */
+  const groups=new Map();for(const r of sorted){const c=cat(r);if(!groups.has(c))groups.set(c,[]);groups.get(c).push(r)}
+  const pick=[];while(pick.length<k){let added=false;for(const g of groups.values()){if(g.length&&pick.length<k){pick.push(g.shift());added=true}}if(!added)break}
+  const each=Math.floor(P_/k);
+  e.items=pick.map((r,i)=>({rid:r.id,portions:i===pick.length-1?P_-each*(k-1):each}));
+  const miss=pick.filter(r=>!num(r.yield)||!num(r.t1)).length;
+  $('eHint').textContent=`הוצעו ${pick.length} קינוחים${fit.length>k?` מתוך ${fit.length} מתאימים`:''}, לפי גיוון ומחיר למנה.`+(miss?` ב-${miss} מהם חסרים זמן או מספר יחידות, ולכן החישוב שלהם לא מדויק.`:'');
+  evTouch();evRender();
+}
+let evT=0;
+function evTouch(){
+  if(!ev)return;ev.updated=Date.now();if(!events.includes(ev))events.unshift(ev);
+  $('eDelete').hidden=false;
+  clearTimeout(evT);evT=setTimeout(()=>{saveAll();$('eSaved').classList.add('on');setTimeout(()=>$('eSaved').classList.remove('on'),1200)},400);
+}
+function openEvent(e){
+  ev=e;cur=null;
+  $('eTitle').textContent=e.name||'הצעה לאירוע';$('eName').value=e.name;$('ePortions').value=e.portions;$('eDate').value=e.date;$('eTypes').value=e.types;
+  for(const k of XK)$('x_'+k).value=e.add?.[k]??'';
+  $('eDelete').hidden=!events.includes(e);$('eHint').textContent=recipes.length?'':'כדי לקבל הצעה צריך קודם להוסיף מתכונים (עם מספר יחידות וזמן עבודה).';
+  freshPrices();evRender();
+}
+function evRender(){
+  const e=ev;if(!e)return;
+  document.querySelectorAll('#eKind button').forEach(b=>b.classList.toggle('on',b.dataset.k===e.kind));
+  const c=evCalc(e),show=c.lines.length>0;
+  ['eMenu','eExtra','eResult'].forEach(id=>$(id).hidden=!show);
+  $('eAdd').innerHTML='<option value="">בחירת מתכון…</option>'+recipes.filter(r=>!e.items.some(it=>it.rid===r.id)).map(r=>`<option value="${esc(r.id)}">${esc(r.name||'מתכון בלי שם')} · ${KIND[kindOf(r)]}</option>`).join('');
+  $('eItems').innerHTML=c.lines.map((l,i)=>{const k=kindOf(l.r),bad=e.kind==='parve'&&k==='dairy';
+    const warn=bad?'המתכון חלבי והאירוע פרווה':!num(l.r.yield)?'חסר מספר יחידות בכמות, במסך המתכון':!num(l.r.t1)?'חסר זמן עבודה, במסך המתכון':l.c&&l.c.missing?`חסרים ${l.c.missing} מצרכים בחישוב`:'';
+    return`<div class="it${warn?' bad':''}" data-i="${i}">
+      <div class="l1"><b style="padding:0 4px">${esc(l.r.name||'מתכון')}${kindTag(k)}</b><span class="cost">${l.c?ils(l.c.cost):'—'}</span></div>
+      <div class="l3"><input type="number" inputmode="numeric" data-k="portions" value="${esc(l.it.portions)}" min="0" aria-label="מנות"><small>מנות · ${l.n===1?'כמות אחת':l.n+' כמויות'} (${num(l.r.yield)||'?'} בכמות) · ${l.c?hm(l.c.minutes):'—'}</small>
+        <button class="del" data-del="${i}" aria-label="הסרה">${ico('x',18)}</button></div>
+      ${warn?`<div class="warn">${warn}</div>`:''}</div>`}).join('');
+  $('eCount').textContent=`${c.portions}${num(e.portions)?' מתוך '+num(e.portions):''}`;
+  $('ePrice').textContent=ils(c.price);
+  $('eSub').textContent=(c.portions?`${ils(c.price/c.portions)} למנה · ${c.portions} מנות`:'')+(c.add?` · כולל תוספות ${ils(c.add)}`:'');
+  const parts=[['מצרכים',c.ing],['עבודה',c.labor],['עלויות נוספות',c.extras],['רווח',c.profit],['תוספות',c.add]].filter(x=>x[1]>0.004),mx=Math.max(...parts.map(x=>x[1]),1);
+  $('eBars').innerHTML=parts.map(([l,v])=>`<div class="bar"><div class="t"><span>${l}</span><b>${ils(v)}</b></div><div class="tr"><i style="width:${v/mx*100}%"></i></div></div>`).join('');
+  $('eFacts').innerHTML=`<div><b>${hm(c.minutes)}</b><span>זמן עבודה כולל</span></div><div><b>${ils(c.cost)}</b><span>עלות (עם שכר)</span></div>`+
+    `<div><b>${ils(c.ing+c.extras)}</b><span>הוצאה מהכיס</span></div><div><b>${c.minutes?ils((c.food-c.ing-c.extras)/(c.minutes/60)):'—'}</b><span>מה שנשאר לך לשעה</span></div>`;
+  showPtime();
+}
+$('eName').addEventListener('input',e=>{ev.name=e.target.value;$('eTitle').textContent=ev.name||'הצעה לאירוע';evTouch()});
+$('eDate').addEventListener('input',e=>{ev.date=e.target.value;evTouch()});
+$('ePortions').addEventListener('input',e=>{ev.portions=e.target.value;evTouch();evRender()});
+$('eTypes').addEventListener('input',e=>{ev.types=e.target.value;evTouch()});
+$('eKind').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;ev.kind=b.dataset.k;evTouch();evRender()});
+$('eSuggest').addEventListener('click',()=>{if(ev.items.length&&!confirm('להחליף את התפריט הנוכחי בהצעה חדשה?'))return;suggest(ev)});
+$('eItems').addEventListener('input',e=>{if(e.target.dataset.k!=='portions')return;const i=+e.target.closest('.it').dataset.i;evCalc(ev).lines[i].it.portions=e.target.value;evTouch();
+  const pos=e.target.selectionStart;evRender();const inp=document.querySelector(`#eItems .it[data-i="${i}"] input`);if(inp){inp.focus();try{inp.setSelectionRange(pos,pos)}catch(x){}}});
+$('eItems').addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(!d)return;const it=evCalc(ev).lines[+d.dataset.del].it;ev.items=ev.items.filter(x=>x!==it);evTouch();evRender()});
+$('eAdd').addEventListener('change',e=>{const id=e.target.value;if(!id)return;const r=recipes.find(x=>x.id===id);ev.items.push({rid:id,portions:num(r.yield)||10});evTouch();evRender()});
+for(const k of XK)$('x_'+k).addEventListener('input',e=>{ev.add=ev.add||{};ev.add[k]=e.target.value;evTouch();evRender()});
+$('eDelete').addEventListener('click',()=>{if(!confirm('למחוק את ההצעה?'))return;events=events.filter(x=>x!==ev);saveAll();ev=null;location.hash=''});
+/* quote for the customer */
+$('eShare').addEventListener('click',()=>{
+  const e=ev,c=evCalc(e),L=[`הצעת מחיר${e.name?' – '+e.name:''}`];
+  if(e.date)L.push(`תאריך: ${e.date}`);
+  L.push(`${c.portions} מנות, ${KIND[e.kind]}`,'','התפריט:');
+  c.lines.filter(l=>l.q>0).forEach(l=>L.push(`• ${l.r.name} – ${l.q} מנות`));
+  const adds=XK.filter(k=>num(e.add?.[k]));
+  L.push('',`קינוחים: ${ils(c.food)}`);adds.forEach(k=>L.push(`${XL[k]}: ${ils(num(e.add[k]))}`));
+  L.push(`סה"כ: ${ils(c.price)}`+(c.portions?` (${ils(c.price/c.portions)} למנה)`:''));
+  shareOut(L.join('\n'),'ההצעה הועתקה');
+});
+/* shopping list: everything the event needs, in whole packages */
+$('eShop').addEventListener('click',()=>{
+  const c=evCalc(ev),m=new Map(),loose=[];
+  for(const l of c.lines){if(!l.n)continue;for(const row of l.r.rows){
+    const p=live(row.prod),need=p?needed(row,p):null;
+    if(need==null||need===0){if(row.unit==='pinch'||!p||need==null)loose.push(row.name);continue}
+    const x=m.get(p.code)||{p,amt:0,packs:0};if(need.packs!=null)x.packs+=need.packs*l.n;else x.amt+=need*l.n;m.set(p.code,x)}}
+  let total=0;const L=[`רשימת קניות${ev.name?' – '+ev.name:''}`,''];
+  [...m.values()].map(x=>({...x,buy:Math.ceil(x.packs+x.amt/x.p.amount-1e-9)})).sort((a,b)=>b.buy*b.p.price-a.buy*a.p.price).forEach(x=>{
+    total+=x.buy*x.p.price;const u=x.p.base==='g'?(x.amt>=1000?(Math.round(x.amt/100)/10)+' ק"ג':Math.round(x.amt)+' גרם'):x.p.base==='ml'?(x.amt>=1000?(Math.round(x.amt/100)/10)+' ליטר':Math.round(x.amt)+' מ"ל'):Math.ceil(x.amt)+' יח\'';
+    L.push(`• ${x.p.name} (${pkg(x.p)}) × ${x.buy} – ${ils(x.buy*x.p.price)}${x.amt?` · צריך ${u}`:''}`)});
+  const ls=[...new Set(loose)];if(ls.length)L.push('','לבדוק ידנית: '+ls.join(', '));
+  L.push('',`סה"כ בקנייה: ${ils(total)} (לפי רמי לוי אונליין)`);
+  shareOut(L.join('\n'),'הרשימה הועתקה');
+});
+/* a ready prompt for the Claude app: the numbers plus the open questions */
+$('askClaudeE').addEventListener('click',()=>{
+  const e=ev,c=evCalc(e),L=['אני קונדיטורית ומכינה הצעת מחיר לאירוע. האפליקציה שלי חישבה הצעה לפי נוסחה קבועה ומחירי רמי לוי אונליין. אשמח שתעזור לי בהתלבטויות.','',
+    `האירוע: ${e.name||'ללא שם'}${e.date?', '+e.date:''}, ${num(e.portions)||c.portions} מנות, ${KIND[e.kind]}.`,
+    `ההגדרות שלי: שכר ${ils(num(S.rate))} לשעה, רווח ${num(S.profit)}%.`,'','התפריט שהאפליקציה הציעה:'];
+  c.lines.forEach(l=>L.push(`- ${l.r.name} (${KIND[kindOf(l.r)]}): ${l.q} מנות, ${l.n===1?'כמות אחת':l.n+' כמויות'}, ${l.c?hm(l.c.minutes)+', עלות '+ils(l.c.cost):'לא חושב'}`));
+  L.push('',`סה"כ: ${hm(c.minutes)} עבודה, מצרכים ${ils(c.ing)}, מחיר מומלץ ${ils(c.price)}${c.portions?` (${ils(c.price/c.portions)} למנה)`:''}${c.add?`, כולל תוספות ${ils(c.add)}`:''}.`,'','כל המתכונים שלי:');
+  recipes.forEach(r=>L.push('- '+recipeFacts(r)));
+  L.push('','שאלות:','1. התפריט מתאים לאירוע כזה? מה היית מחליף או מוסיף מתוך המתכונים שלי?','2. המחיר הכולל והמחיר למנה הגיוניים בשוק בישראל? כדאי לעגל או להציע חבילות?','3. איך לחלק את העבודה בימים שלפני האירוע, ומה אפשר להכין מראש ולהקפיא?');
+  shareOut(L.join('\n'),'הטקסט הועתק. מדביקים אותו בשיחה עם Claude.');
+});
+
 /* settings */
 function fillSettings(){$('dRate').value=S.rate;$('dProfit').value=S.profit;$('dExtras').value=S.extras;$('dRound').value=S.round}
 [['dRate','rate'],['dProfit','profit'],['dExtras','extras'],['dRound','round']].forEach(([id,k])=>$(id).addEventListener('input',e=>{S[k]=num(e.target.value);store.set('settings',S)}));
 $('refresh').addEventListener('click',()=>refreshPrices(true));
 $('bkShare').addEventListener('click',()=>{
-  const data=JSON.stringify({app:'kama-levakesh',v:1,saved:new Date().toISOString(),settings:S,recipes,map:MAP});
+  const data=JSON.stringify({app:'kama-levakesh',v:1,saved:new Date().toISOString(),settings:S,recipes,map:MAP,events});
   const name=`גיבוי מתכונים ${new Date().toLocaleDateString('he-IL').replace(/\//g,'-')}.json`;
   if(window.Android&&Android.saveFile)Android.saveFile(name,data);
   else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=name;document.body.append(a);a.click();a.remove()}
@@ -680,7 +932,7 @@ $('bkFile').addEventListener('change',async e=>{
     const d=JSON.parse(await f.text());if(d.app!=='kama-levakesh'||!Array.isArray(d.recipes))throw 0;
     if(!confirm(`לשחזר ${d.recipes.length} מתכונים? מתכונים עם אותו שם יוחלפו.`))return;
     const ids=new Set(d.recipes.map(r=>r.id));recipes=[...d.recipes,...recipes.filter(r=>!ids.has(r.id))];
-    MAP={...MAP,...(d.map||{})};Object.assign(S,d.settings||{});store.set('settings',S);saveAll();fillSettings();toast('הגיבוי שוחזר');
+    MAP={...MAP,...(d.map||{})};if(Array.isArray(d.events)){const ei=new Set(d.events.map(x=>x.id));events=[...d.events,...events.filter(x=>!ei.has(x.id))]}Object.assign(S,d.settings||{});store.set('settings',S);saveAll();fillSettings();toast('הגיבוי שוחזר');
   }catch(err){toast('זה לא קובץ גיבוי של האפליקציה')}
 });
 

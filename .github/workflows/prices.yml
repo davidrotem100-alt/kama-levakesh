@@ -1,7 +1,7 @@
 name: Update prices
 on:
   schedule:
-    - cron: '23 3 * * *'   # every day, about 05:23-06:23 Israel time
+    - cron: '41 3-20 * * *'   # every hour, 05:41-22:41 Israel time (Rami Levy updates hourly)
   workflow_dispatch:
 permissions:
   contents: write
