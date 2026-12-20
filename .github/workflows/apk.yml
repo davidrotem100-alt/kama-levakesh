@@ -48,8 +48,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          printf 'להורדה בטלפון: kama-levakesh.apk\n\nטביעת האצבע של מפתח החתימה (בשביל Google Cloud):\n' > notes.txt
+          cat fingerprint.txt >> notes.txt
           gh release delete apk -y --cleanup-tag || true
-          gh release create apk kama-levakesh.apk --title "כמה לבקש? - קובץ התקנה לאנדרואיד" --notes "להורדה בטלפון: kama-levakesh.apk
-
-טביעת האצבע של מפתח החתימה (בשביל Google Cloud):
-$(cat fingerprint.txt)" --latest
+          gh release create apk kama-levakesh.apk --title "כמה לבקש? - קובץ התקנה לאנדרואיד" --notes-file notes.txt --latest
