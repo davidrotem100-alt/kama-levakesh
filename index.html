@@ -452,6 +452,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       <div id="gOff">
         <p>המתכונים, האירועים וההגדרות יישמרו בגוגל דרייב שלך, בתיקייה נסתרת של האפליקציה, ויסונכרנו בין טלפונים.</p>
         <button class="btn p w" id="gIn">התחברות עם גוגל</button>
+        <p class="hint" id="gErr" style="direction:ltr;text-align:left;word-break:break-all"></p>
       </div>
       <div id="gOnBox" hidden>
         <p id="gWho"></p>
@@ -645,7 +646,12 @@ const UNIT_RX=[
   [/^(ק"ג|ק״ג|קג|קילו|קילוגרם)(?![א-ת])/,'kg'],[/^(גרם|גר'|גר׳|גר|ג'|ג׳|ג)(?![א-ת])/,'g'],[/^(מ"ל|מ״ל|מל|מיליליטר)(?![א-ת])/,'ml'],[/^(ליטרים|ליטר)(?![א-ת])/,'l'],
   [/^(יחידות|יחידה|יח'|יח׳)(?![א-ת])/,'u'],
   [/^(חבילות|חבילה|חבילת|שקיות|שקית|קופסאות|קופסה|קופסת|מיכלים|מיכל|פחיות|פחית|חפיסות|חפיסה|חפיסת|טבלאות|טבלה|טבלת|גביעים|גביע|צנצנת)(?![א-ת])/,'pack'],
-  [/^(קורט|קמצוץ)(?![א-ת])/,'pinch']];
+  [/^(קורט|קמצוץ)(?![א-ת])/,'pinch'],
+  [/^(cups?|c)(?![a-z])/i,'cup'],[/^(tbsps?|tbl|tablespoons?|T)(?![a-z])/,'tbsp'],[/^(tbsps?|tablespoons?)(?![a-z])/i,'tbsp'],[/^(tsps?|teaspoons?|t)(?![a-z])/,'tsp'],[/^(tsps?|teaspoons?)(?![a-z])/i,'tsp'],
+  [/^(kgs?|kilos?|kilograms?)(?![a-z])/i,'kg'],[/^(grams?|gr|g)(?![a-z])/i,'g'],[/^(ml|milliliters?|millilitres?)(?![a-z])/i,'ml'],[/^(liters?|litres?|l)(?![a-z])/i,'l'],
+  [/^(pcs|pieces?|units?)(?![a-z])/i,'u'],[/^(packs?|packages?|cans?|jars?|bars?)(?![a-z])/i,'pack'],[/^(pinch|dash)(?![a-z])/i,'pinch']];
+/* lines that are not ingredients: servings, times, oven, and cooking steps */
+const NOT_ING=/^(serves|servings?|yield|makes|מנות|כמות|תפוקה|יוצא|זמן|time|prep|cook)(?![א-תa-z])|(?:מעלות|דקות|שעות|degrees|minutes|°)|^(מחממים|מרתיחים|אופים|מערבבים|מניחים|יוצקים|מסננים|מוציאים|שורפים|מקררים|מכניסים|מוסיפים|טורפים|מקציפים|מבשלים|ממיסים|משמנים|מרפדים|מחלקים|מגישים|preheat|bake|mix|stir|pour|heat|whisk|boil)(?![א-תa-z])/i;
 const WORDNUM={'אחת':1,'אחד':1,'שתיים':2,'שניים':2,'שתי':2,'שני':2,'שלוש':3,'שלושה':3,'שלושת':3,'ארבע':4,'ארבעה':4,'ארבעת':4,'חמש':5,'חמישה':5,'חמשת':5,'שש':6,'שישה':6,'שבע':7,'שבעה':7,'שמונה':8,'תשע':9,'תשעה':9,'עשר':10,'עשרה':10,'חצי':.5,'רבע':.25,'שליש':1/3};
 const VFRAC={'½':.5,'¼':.25,'¾':.75,'⅓':1/3,'⅔':2/3,'⅛':.125};
 /* reads a number at the start of s; returns [value, rest] or null */
@@ -665,6 +671,7 @@ function readUnit(s){for(const [rx,u] of UNIT_RX){const m=s.match(rx);if(m)retur
 function parseLine(line){
   let s=line.replace(/^[\s\-–•*·◦▪●○]+/,'').replace(/^\d+[.)]\s+/,'').replace(/\s+/g,' ').trim();
   if(!s||/[:׃]$/.test(s)&&s.split(' ').length<=4)return null;
+  if(NOT_ING.test(s))return null;
   const tryAt=str=>{
     let q=null,u=null,r=str;
     const n=readNum(r);if(n){q=n[0];r=n[1].trim()}
@@ -690,8 +697,9 @@ function parseLine(line){
 }
 function parseRecipe(text){
   const lines=text.split(/\r?\n/);
-  let a=lines.findIndex(l=>/^\s*(מצרכים|רכיבים|מרכיבים|חומרים|המצרכים|הרכיבים)(?![א-ת])/.test(l));
-  let b=lines.findIndex((l,i)=>i>a&&/^\s*(אופן\s+ה?הכנה|דרך\s+ה?הכנה|הוראות(\s+הכנה)?|ההכנה|הכנה)\s*:?\s*$/.test(l));
+  const clean=l=>l.replace(/[*#_]/g,'').trim();
+  let a=lines.findIndex(l=>/^(מצרכים|רכיבים|מרכיבים|חומרים|המצרכים|הרכיבים|ingredients)(?![א-תa-z])/i.test(clean(l)));
+  let b=lines.findIndex((l,i)=>i>a&&/^(אופן\s+ה?הכנה|דרך\s+ה?הכנה|הוראות(\s+הכנה)?|ההכנה|הכנה|instructions|directions|method|preparation|steps)(?![א-תa-z])\s*:?/i.test(clean(l)));
   const part=lines.slice(a>=0?a+1:0,b>a?b:undefined);
   const rows=[];
   for(const l of part){
@@ -988,7 +996,7 @@ $('upType').addEventListener('click',()=>{$('dlgUp').close();cur=newRecipe();loc
 let ocrW=null,ocrProg=null;
 
 /* ---- handwriting: ask the Claude app to type the recipe out ---- */
-const CLAUDE_READ='זה צילום של מתכון. תכתוב לי אותו כטקסט, בדיוק כמו שכתוב בו, בלי הסברים: בשורה הראשונה שם המתכון, אחר כך שורה "מצרכים:" ומתחתיה כל מצרך בשורה נפרדת עם הכמות והיחידה (למשל "2 כוסות קמח"), ואחר כך "אופן ההכנה:" וההוראות. אם יש מילה שלא ברורה, תכתוב את הניחוש הכי סביר ותסמן אותה ב-(?).';
+const CLAUDE_READ='זה צילום של מתכון. תכתוב לי אותו כטקסט, בדיוק כמו שכתוב בו, בלי הסברים: בשורה הראשונה שם המתכון, אחר כך שורה "מצרכים:" ומתחתיה כל מצרך בשורה נפרדת עם הכמות והיחידה בעברית, בדיוק כמו במקור ובלי להמיר יחידות (למשל "2 כוסות קמח", "שליש כוס סוכר", "375 מ\"ל שמנת מתוקה"), ואחר כך "אופן ההכנה:" וההוראות. אם יש מילה שלא ברורה, תכתוב את הניחוש הכי סביר ותסמן אותה ב-(?).';
 let claudeImg=null,lastImg=null;
 function askClaude(f){if(!f)return;claudeImg=f;$('dlgClaude').showModal()}
 $('cClose').addEventListener('click',()=>$('dlgClaude').close());
@@ -1231,7 +1239,7 @@ $('askClaudeE').addEventListener('click',()=>{
 
 /* ================= bug reports, by email =================
    The address comes from the BUG_EMAIL setting at build time (see README). */
-const APP_VER='4.0',BUG_SUBJ='דיווח תקלה – כמה לבקש?';
+const APP_VER='4.2',BUG_SUBJ='דיווח תקלה – כמה לבקש?';
 const errs=store.get('errlog',[]);
 const logErr=m=>{errs.push(new Date().toISOString().slice(0,16)+' #'+location.hash.slice(1)+' '+String(m).slice(0,180));errs.splice(0,errs.length-10);store.set('errlog',errs)};
 addEventListener('error',e=>logErr(e.message+(e.filename?' @'+e.filename.split('/').pop()+':'+e.lineno:'')));
@@ -1346,7 +1354,7 @@ function gUI(msg){
 }
 $('gIn').addEventListener('click',async()=>{
   G.err='';const t=await getToken(true);
-  if(!t){toast(/10|DEVELOPER/i.test(G.err)?'הכניסה עוד לא מוגדרת ב-Google Cloud':'ההתחברות לא הושלמה');logErr('google: '+G.err);return}
+  if(!t){toast(/10|DEVELOPER/i.test(G.err)?'הכניסה עוד לא מוגדרת ב-Google Cloud':'ההתחברות לא הושלמה');logErr('google: '+G.err);$('gErr').textContent='פרטי התקלה: '+(G.err||'אין פרטים');return}
   try{const u=await (await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+t}})).json();G.email=u.email||''}catch(e){}
   G.on=true;store.set('gOn',true);store.set('gEmail',G.email);gUI();await syncNow(true);
 });
