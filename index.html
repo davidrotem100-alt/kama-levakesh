@@ -905,12 +905,12 @@ function touch(){
 }
 
 /* ================= calculation ================= */
-function calc(r,nOver){
+function calc(r,nOver,prop){
   let ing=0,missing=0;
   const n=nOver!=null?nOver:Math.max(num(r.n)||1,.01),t1=num(r.t1),t2=num(r.t2);
   for(const row of r.rows){
     const p=live(row.prod);
-    if(whole()){const b=buyFor(row,p,n);if(b==null){if(row.unit!=='pinch')missing++}else ing+=b.cost/n}
+    if(whole()&&!prop){const b=buyFor(row,p,n);if(b==null){if(row.unit!=='pinch')missing++}else ing+=b.cost/n}
     else{const c=rowCost(row,p);if(c==null){if(row.unit!=='pinch')missing++}else ing+=c}
   }
   const minutes=t1?(t2?t1+(t2-t1)*(n-1):t1*n):0;
@@ -1352,15 +1352,37 @@ $('shareQuote').addEventListener('click',()=>{
 const XK=['delivery','setup','ware','other'],XL={delivery:'משלוח',setup:'הקמה והגשה במקום',ware:'כלי הגשה ואריזות',other:'תוספת'};
 const newEvent=()=>({id:'e'+Date.now().toString(36),name:'',date:'',portions:'',kind:'parve',types:'',items:[],add:{},updated:Date.now()});
 const batchesFor=(r,portions)=>{const y=num(r.yield)||1;return portions>0?Math.max(.5,Math.ceil(portions/y*2-1e-9)/2):0};
+/* everything an event needs, added up per product across all its recipes, bought in the cheapest whole packages */
+function evBuy(lines){
+  const m=new Map(),loose=[];
+  for(const l of lines){if(!l.n)continue;for(const row of l.r.rows){
+    const p=live(row.prod),need=p?needed(row,p):null;
+    if(need==null||need===0){if(row.unit==='pinch'||!p||need==null)loose.push(row.name);continue}
+    const x=m.get(p.code)||{p,row,amt:0,packs:0};if(need.packs!=null)x.packs+=need.packs*l.n;else x.amt+=need*l.n;m.set(p.code,x)}}
+  let total=0,saved=0;
+  const items=[...m.values()].map(x=>{
+    const amt=x.amt+x.packs*x.p.amount,k=Math.ceil(amt/x.p.amount-1e-9),mine=Math.round(k*x.p.price*100)/100;
+    const b=x.p.manual?{cost:mine,parts:[[x.p,k]]}:bestBuy(amt,family(x.p,x.row));
+    const cost=Math.round(b.cost*100)/100;total+=cost;saved+=mine-cost;
+    return{...x,need:amt,k,mine,cost,parts:b.parts};
+  });
+  return{items,loose:[...new Set(loose)],total:Math.round(total*100)/100,saved:Math.round(saved*100)/100};
+}
 function evCalc(e){
   let ing=0,labor=0,extras=0,minutes=0,missing=0,portions=0;
   const lines=[];
   for(const it of e.items){
     const r=recipes.find(x=>x.id===it.rid);if(!r)continue;
     const q=num(it.portions),n=batchesFor(r,q);
-    const c=n?calc(r,n):null;
+    const c=n?calc(r,n,true):null;
     if(c){ing+=c.ingN;labor+=c.labor;extras+=c.extras;minutes+=c.minutes;missing+=c.missing}
     portions+=q;lines.push({it,r,q,n,c});
+  }
+  /* whole packages: buy for all the recipes together, then share the cost between them */
+  if(whole()&&ing>0){
+    const joint=evBuy(lines).total,f=joint/ing;
+    for(const l of lines)if(l.c){const extra=l.c.ingN*(f-1);l.c.ingN+=extra;l.c.ing=l.c.ingN/l.n;l.c.cost+=extra}
+    ing=joint;
   }
   const add=XK.reduce((a,k)=>a+num(e.add?.[k]),0);
   const cost=ing+labor+extras,step=num(S.round)||1,food=cost?Math.ceil(cost*(1+num(S.profit)/100)/step-1e-9)*step:0;
@@ -1445,19 +1467,14 @@ $('eShare').addEventListener('click',()=>{
 });
 /* shopping list: everything the event needs, in whole packages */
 $('eShop').addEventListener('click',()=>{
-  const c=evCalc(ev),m=new Map(),loose=[];
-  for(const l of c.lines){if(!l.n)continue;for(const row of l.r.rows){
-    const p=live(row.prod),need=p?needed(row,p):null;
-    if(need==null||need===0){if(row.unit==='pinch'||!p||need==null)loose.push(row.name);continue}
-    const x=m.get(p.code)||{p,row,amt:0,packs:0};if(need.packs!=null)x.packs+=need.packs*l.n;else x.amt+=need*l.n;m.set(p.code,x)}}
-  let total=0,saved=0;const L=[`רשימת קניות${ev.name?' – '+ev.name:''}`,''];
-  [...m.values()].map(x=>({...x,buy:Math.ceil(x.packs+x.amt/x.p.amount-1e-9)})).sort((a,b)=>b.buy*b.p.price-a.buy*a.p.price).forEach(x=>{
-    total+=x.buy*x.p.price;const u=x.p.base==='g'?(x.amt>=1000?(Math.round(x.amt/100)/10)+' ק"ג':Math.round(x.amt)+' גרם'):x.p.base==='ml'?(x.amt>=1000?(Math.round(x.amt/100)/10)+' ליטר':Math.round(x.amt)+' מ"ל'):Math.ceil(x.amt)+' יח\'';
-    const sv=!x.packs&&x.amt?saving(x.p,x.amt,x.row):null;
-    if(sv){total+=sv.best.cost-x.buy*x.p.price;saved+=sv.save;L.push(`• ${x.p.name} ← עדיף: ${buyTxt(sv.best.parts,x.p)} – ${ils(sv.best.cost)} · צריך ${u} (חיסכון ${ils(sv.save)} מול ${pkg(x.p)} × ${x.buy})`);return}
-    L.push(`• ${x.p.name} (${pkg(x.p)}) × ${x.buy} – ${ils(x.buy*x.p.price)}${x.amt?` · צריך ${u}`:''}`)});
-  const ls=[...new Set(loose)];if(ls.length)L.push('','לבדוק ידנית: '+ls.join(', '));
-  total=Math.round(total*100)/100;
+  const c=evCalc(ev),B=evBuy(c.lines),total=B.total,saved=B.saved;
+  const L=[`רשימת קניות${ev.name?' – '+ev.name:''}`,''];
+  B.items.sort((a,b)=>b.cost-a.cost).forEach(x=>{
+    const a=x.need,u=x.p.base==='g'?(a>=1000?(Math.round(a/100)/10)+' ק"ג':Math.round(a)+' גרם'):x.p.base==='ml'?(a>=1000?(Math.round(a/100)/10)+' ליטר':Math.round(a)+' מ"ל'):Math.ceil(a)+' יח\'';
+    if(x.mine-x.cost>=0.01)L.push(`• ${x.p.name} ← עדיף: ${buyTxt(x.parts,x.p)} – ${ils(x.cost)} · צריך ${u} (חיסכון ${ils(Math.round((x.mine-x.cost)*100)/100)} מול ${pkg(x.p)} × ${x.k})`);
+    else L.push(`• ${x.p.name} (${pkg(x.p)}) × ${x.k} – ${ils(x.cost)} · צריך ${u}`);
+  });
+  if(B.loose.length)L.push('','לבדוק ידנית: '+B.loose.join(', '));
   L.push('',`סה"כ בקנייה: ${ils(total)} (לפי רמי לוי אונליין)`);
   if(saved)L.push(`💡 בחירת אריזות חסכוניות חסכה ${ils(saved)}`);
   shareOut(L.join('\n'),'הרשימה הועתקה');
@@ -1476,7 +1493,7 @@ $('askClaudeE').addEventListener('click',()=>{
 
 /* ================= bug reports, by email =================
    The address comes from the BUG_EMAIL setting at build time (see README). */
-const APP_VER='4.6',BUG_SUBJ='דיווח תקלה – כמה לבקש?';
+const APP_VER='4.7',BUG_SUBJ='דיווח תקלה – כמה לבקש?';
 const errs=store.get('errlog',[]);
 const logErr=m=>{errs.push(new Date().toISOString().slice(0,16)+' #'+location.hash.slice(1)+' '+String(m).slice(0,180));errs.splice(0,errs.length-10);store.set('errlog',errs)};
 addEventListener('error',e=>logErr(e.message+(e.filename?' @'+e.filename.split('/').pop()+':'+e.lineno:'')));
