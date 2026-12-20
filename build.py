@@ -13,7 +13,8 @@ pwa = '<link rel="manifest" href="manifest.webmanifest">\n<link rel="icon" href=
 web = src.replace("<!--PWA-->", pwa, 1).replace("/*PRICE_URL*/", json.dumps("data/prices.json"), 1).replace("/*PRICES*/", "null", 1)
 open(os.path.join(here, "index.html"), "w", encoding="utf-8").write(web)
 assets = os.path.join(here, "android/app/src/main/assets")
-if os.path.isdir(assets):
+os.makedirs(assets, exist_ok=True)
+if True:
     url = os.environ.get("PRICE_URL", "")
     prices = rd("data/prices.json") if os.path.exists(os.path.join(here, "data/prices.json")) else "null"
     app = src.replace("<!--PWA-->", "", 1).replace("/*PRICE_URL*/", json.dumps(url), 1).replace("/*PRICES*/", safe(prices), 1)
