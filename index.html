@@ -219,6 +219,19 @@ dialog{border:3px solid var(--edge);box-shadow:6px 6px 0 var(--edge)}
 .busy>div{border:3px solid var(--edge);box-shadow:6px 6px 0 var(--edge)}
 .busy .mom{width:110px;height:144px;margin:auto;animation:bob 1.2s ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(-8px) rotate(-2deg)}}
+/* first-use tips */
+.coach{position:fixed;z-index:2000;width:min(300px,calc(100vw - 24px));background:#fff;color:#1d1a2f;border:3px solid #1d1a2f;border-radius:18px;padding:10px 12px 10px;box-shadow:4px 4px 0 #1d1a2f;font-size:15px;line-height:1.45;animation:cpop .25s ease-out}
+.coach .ct{display:flex;gap:8px;align-items:flex-start}
+.coach .ct svg{flex:0 0 auto;margin-top:-2px}
+.coach .cb{display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:8px}
+.coach .cb button{border:2px solid #1d1a2f;border-radius:999px;padding:5px 16px;font:inherit;font-weight:800;background:var(--yel);color:#1d1a2f;cursor:pointer}
+.coach .cb .no{background:none;border:0;padding:4px 2px;font-weight:600;font-size:13px;color:#6b6585;text-decoration:underline}
+.coach::before{content:"";position:absolute;left:var(--ax,50%);width:16px;height:16px;background:#fff;border:3px solid #1d1a2f;transform:translateX(-50%) rotate(45deg)}
+.coach.dn::before{top:-11px;border-right:0;border-bottom:0}
+.coach.up::before{bottom:-11px;border-left:0;border-top:0}
+.cring{position:fixed;z-index:1999;border:3px solid var(--acc);border-radius:16px;pointer-events:none;animation:cpulse 1.2s ease-in-out infinite}
+@keyframes cpop{from{opacity:0;transform:scale(.9)}}
+@keyframes cpulse{50%{box-shadow:0 0 0 7px rgba(255,61,127,.28)}}
 .newbtn.ev .ic{background:var(--teal);color:#1d1a2f}
 .toast{border:2.5px solid #1d1a2f}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #2a7fff;outline-offset:2px}
@@ -499,6 +512,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       <label class="f" for="dAuto">גיבוי אוטומטי</label>
       <select id="dAuto"><option value="0">כבוי</option><option value="1">כל יום</option><option value="3">כל 3 ימים</option><option value="7">כל שבוע</option><option value="14">כל שבועיים</option></select>
       <p class="hint" id="autoInfo"></p>
+    </div>
+    <div class="step">
+      <h3><svg width="22" height="22"><use href="#i-spark"/></svg>הדרכה</h3>
+      <p>בפעמים הראשונות מופיעים הסברים קטנים ליד הכפתורים.</p>
+      <label style="display:flex;gap:10px;align-items:center;font-weight:600"><input type="checkbox" id="dCoach" style="width:22px;height:22px">להציג הסברים</label>
+      <div class="btns"><button class="btn s" id="coachReset">להתחיל את ההדרכה מחדש</button></div>
     </div>
   </div>
 </section>
@@ -913,6 +932,87 @@ function route(){
   window.scrollTo(0,0);
 }
 addEventListener('hashchange',route);
+/* ================= first-use tips: each button gets a short explanation the first two times it shows up ================= */
+const TIPS=[
+  ['#goBook','כאן כל המתכונים. נכנסים כדי להעלות מתכון חדש או לראות את הקיימים.'],
+  ['#goEvents','קיבלת בקשה לאירוע? כאן בונים הצעת מחיר לפי מספר המנות.'],
+  ['#goSettings','כאן קובעים שכר לשעה ואחוז רווח, ומגדירים גיבוי וחשבון גוגל.'],
+  ['.bugBtn','משהו לא עובד? כותבים כאן מה קרה, וזה נשלח לתיקון.'],
+  ['#upBtn','מעלים מתכון: מצלמים דף, בוחרים תמונה או קובץ, או מקלידים.'],
+  ['#bookQ','מחפשים מתכון לפי השם.'],
+  ['#upCam','מצלמים דף מתכון מודפס. הטלפון קורא אותו לבד, גם בלי אינטרנט.'],
+  ['#upClaude','מתכון בכתב יד? AI יקרא אותו. מעתיקים את התשובה וחוזרים לכאן, והמתכון נכנס לבד.'],
+  ['#upType','אפשר גם להקליד, או להדביק מתכון מוואטסאפ או מאתר.'],
+  ['#rParse','לוחצים, והאפליקציה מוצאת בטקסט את המצרכים והכמויות.'],
+  ['#ing .prod','זה המוצר מרמי לוי שלפיו מחושב המחיר. לוחצים כדי להחליף מוצר.'],
+  ['#t1','כמה דקות עבודה לוקחת כמות אחת. בשדה הבא: כמות כפולה. ככה מחושב השכר.'],
+  ['#yield','כמה יחידות או מנות יוצאות מכמות אחת.'],
+  ['#nBatch','כמה כמויות מזמינים? המחיר מתעדכן, ומופיעות המלצות על אריזות חסכוניות.'],
+  ['#shareQuote','שולחים ללקוח פירוט של המחיר.'],
+  ['#askClaudeR','מתלבטת במחיר? כל הנתונים נשלחים לאפליקציית ה-AI לעצה.'],
+  ['#newEvent','פותחים הצעת מחיר חדשה לאירוע.'],
+  ['#ePortions','כמה מנות בסך הכול. האפליקציה מחלקת אותן בין הקינוחים לבד.'],
+  ['#eKind','חלבי או פרווה? יוצעו רק מתכונים שמתאימים.'],
+  ['#eSuggest','האפליקציה מציעה תפריט מגוון מהמתכונים שלך.'],
+  ['#eAdd','משלוח, הקמה במקום או כלי הגשה: מוסיפים כאן.'],
+  ['#eShop','רשימת קניות מוכנה לאירוע, באריזות הכי משתלמות.'],
+  ['#eShare','שולחים ללקוח את הצעת המחיר.'],
+  ['#dRate','השכר לשעה ואחוז הרווח חלים על כל המתכונים.'],
+  ['#dAi','בוחרים לאיזו אפליקציית AI לשלוח: Claude, ChatGPT, Gemini ועוד.'],
+  ['#dAuto','כל כמה ימים לשמור גיבוי אוטומטי בטלפון.'],
+  ['#gIn','מתחברים עם גוגל, והמתכונים נשמרים בענן ומסתנכרנים בין טלפונים.']];
+const CO={seen:store.get('coach',{}),box:null,ring:null,el:null,key:'',shown:0,t:0,now:new Set()};
+const coachOn=()=>S.coach!==false;
+function coachTarget(sel){
+  const el=document.querySelector(sel);if(!el)return null;
+  const t=el.closest('label.opt,label.btn')||el;
+  const dlg=t.closest('dialog');if(dlg&&!dlg.open)return null;
+  const top=document.querySelector('dialog[open]');if(top&&!dlg)return null; /* a dialog is open: only tips inside it */
+  if(!t.getClientRects().length)return null;
+  const r=t.getBoundingClientRect();
+  if(r.width<4||r.top<60||r.bottom>innerHeight-8)return null;
+  return t;
+}
+function coachHide(){CO.box?.remove();CO.ring?.remove();CO.box=CO.ring=CO.el=null}
+function coachPlace(){
+  const el=CO.el,b=CO.box;if(!el||!b)return;
+  if(!el.isConnected||!el.getClientRects().length){coachHide();return}
+  const r=el.getBoundingClientRect(),bw=b.offsetWidth,bh=b.offsetHeight;
+  const below=innerHeight-r.bottom>bh+24||r.top<bh+24;
+  let left=Math.min(Math.max(12,r.left+r.width/2-bw/2),innerWidth-bw-12);
+  b.style.left=left+'px';b.style.top=(below?r.bottom+14:r.top-bh-14)+'px';
+  b.classList.toggle('dn',below);b.classList.toggle('up',!below);
+  b.style.setProperty('--ax',Math.min(Math.max(22,r.left+r.width/2-left),bw-22)+'px');
+  Object.assign(CO.ring.style,{left:r.left-5+'px',top:r.top-5+'px',width:r.width+10+'px',height:r.height+10+'px'});
+}
+function coachRun(){
+  if(!coachOn()||CO.box||CO.shown>=2)return;
+  for(const [sel,txt] of TIPS){
+    if((CO.seen[sel]||0)>=2||CO.now.has(sel))continue;
+    const el=coachTarget(sel);if(!el)continue;
+    CO.seen[sel]=(CO.seen[sel]||0)+1;store.set('coach',CO.seen);CO.shown++;CO.now.add(sel);
+    const host=el.closest('dialog')||document.body;
+    const b=document.createElement('div');b.className='coach';b.setAttribute('role','status');
+    b.innerHTML=`<div class="ct"><svg width="34" height="40" viewBox="0 0 160 210" aria-hidden="true"><use href="#c-girl"/></svg><div>${esc(txt)}</div></div><div class="cb"><button class="no" type="button">בלי הסברים</button><button class="ok" type="button">הבנתי</button></div>`;
+    const ring=document.createElement('div');ring.className='cring';
+    host.append(ring,b);CO.box=b;CO.ring=ring;CO.el=el;CO.key=sel;
+    b.onclick=e=>{if(!e.target.closest('.no')){coachHide();coachSoon(350)}};
+    b.querySelector('.no').onclick=()=>{coachHide();S.coach=false;store.set('settings',S);toast('אפשר להחזיר את ההסברים בהגדרות')};
+    coachPlace();return;
+  }
+}
+function coachSoon(ms=700){clearTimeout(CO.t);CO.t=setTimeout(coachRun,ms)}
+/* using the button counts as having learned it */
+document.addEventListener('click',e=>{
+  if(CO.box&&CO.box.contains(e.target))return;
+  for(const [sel] of TIPS){const el=document.querySelector(sel);if(el&&(el.closest('label.opt,label.btn')||el).contains(e.target)){CO.seen[sel]=2;store.set('coach',CO.seen)}}
+  if(CO.box)coachHide(); /* any tap elsewhere closes the tip and goes through */
+},true);
+addEventListener('hashchange',()=>{coachHide();CO.shown=0;CO.now.clear();coachSoon(800)});
+addEventListener('scroll',()=>{if(CO.box)coachPlace();else coachSoon(900)},{passive:true});
+addEventListener('resize',()=>CO.box&&coachPlace());
+new MutationObserver(ms=>{for(const m of ms)if(m.attributeName==='open'){coachHide();CO.shown=0;coachSoon(500)}})
+  .observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
 document.querySelectorAll('.back').forEach(b=>b.addEventListener('click',()=>{if(history.length>1)history.back();else location.hash=''}));
 $('goBook').addEventListener('click',()=>location.hash='book');
 $('goEvents').addEventListener('click',()=>location.hash='events');
@@ -1351,7 +1451,7 @@ $('askClaudeE').addEventListener('click',()=>{
 
 /* ================= bug reports, by email =================
    The address comes from the BUG_EMAIL setting at build time (see README). */
-const APP_VER='4.4',BUG_SUBJ='דיווח תקלה – כמה לבקש?';
+const APP_VER='4.5',BUG_SUBJ='דיווח תקלה – כמה לבקש?';
 const errs=store.get('errlog',[]);
 const logErr=m=>{errs.push(new Date().toISOString().slice(0,16)+' #'+location.hash.slice(1)+' '+String(m).slice(0,180));errs.splice(0,errs.length-10);store.set('errlog',errs)};
 addEventListener('error',e=>logErr(e.message+(e.filename?' @'+e.filename.split('/').pop()+':'+e.lineno:'')));
@@ -1371,7 +1471,7 @@ $('bugSend').addEventListener('click',()=>{
 /* settings */
 $('dAi').innerHTML=Object.entries(AI).map(([k,[n]])=>`<option value="${k}">${k==='ask'?'לבחור בכל פעם':n}</option>`).join('');
 $('dAi').addEventListener('change',e=>{S.ai=e.target.value;S._t=Date.now();store.set('settings',S);aiApply();schedSync()});
-function fillSettings(){gUI();$('dAi').value=S.ai;$('dAuto').value=String(num(S.auto));autoInfo();$('dRate').value=S.rate;$('dProfit').value=S.profit;$('dExtras').value=S.extras;$('dRound').value=S.round}
+function fillSettings(){gUI();$('dAi').value=S.ai;$('dAuto').value=String(num(S.auto));autoInfo();$('dRate').value=S.rate;$('dProfit').value=S.profit;$('dExtras').value=S.extras;$('dRound').value=S.round;$('dCoach').checked=coachOn()}
 [['dRate','rate'],['dProfit','profit'],['dExtras','extras'],['dRound','round']].forEach(([id,k])=>$(id).addEventListener('input',e=>{S[k]=num(e.target.value);S._t=Date.now();store.set('settings',S);schedSync()}));
 $('refresh').addEventListener('click',()=>refreshPrices(true));
 const backupData=()=>JSON.stringify({app:'kama-levakesh',v:1,saved:new Date().toISOString(),settings:S,recipes,map:MAP,events,tomb:TOMB});
@@ -1477,6 +1577,8 @@ $('gOut').addEventListener('click',()=>{
   Object.assign(G,{token:null,exp:0,on:false,email:'',fileId:'',err:''});['gOn','gEmail','gFile'].forEach(k=>store.set(k,k==='gOn'?false:''));gUI();
 });
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&G.on&&Date.now()-G.last>2*60e3)syncNow(false)});
+$('dCoach').addEventListener('change',e=>{S.coach=e.target.checked;S._t=Date.now();store.set('settings',S);if(S.coach)coachSoon(400);else coachHide()});
+$('coachReset').addEventListener('click',()=>{CO.seen={};store.set('coach',CO.seen);S.coach=true;S._t=Date.now();store.set('settings',S);$('dCoach').checked=true;CO.shown=0;toast('ההדרכה תתחיל מההתחלה');location.hash=''});
 $('dAuto').addEventListener('change',e=>{S.auto=num(e.target.value);store.set('settings',S);autoBackup(false);autoInfo()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoBackup(false)});
 $('bkShare').addEventListener('click',()=>{
@@ -1495,7 +1597,7 @@ $('bkFile').addEventListener('change',async e=>{
   }catch(err){toast('זה לא קובץ גיבוי של האפליקציה')}
 });
 
-aiApply();loadPrices();route();setTimeout(()=>{autoBackup(false);if(G.on)syncNow(false)},1500);
+aiApply();loadPrices();route();coachSoon(1600);setTimeout(()=>{autoBackup(false);if(G.on)syncNow(false)},1500);
 freshPrices();
 if(!window.Android&&'serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
