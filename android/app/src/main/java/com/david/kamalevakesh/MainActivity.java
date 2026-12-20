@@ -150,6 +150,44 @@ public class MainActivity extends Activity {
                 try { startActivity(i); } catch (Exception e) { toast("לא נמצאה אפליקציה מתאימה"); }
             });
         }
+        /** Saves a backup file to Downloads/KamaLevakesh without asking, keeping the newest 10. */
+        @JavascriptInterface public boolean autoBackup(String name, String text) {
+            try {
+                byte[] data = text.getBytes(StandardCharsets.UTF_8);
+                if (android.os.Build.VERSION.SDK_INT >= 29) {
+                    android.content.ContentResolver cr = getContentResolver();
+                    Uri coll = android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI;
+                    String dir = android.os.Environment.DIRECTORY_DOWNLOADS + "/KamaLevakesh/";
+                    android.content.ContentValues v = new android.content.ContentValues();
+                    v.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, name);
+                    v.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "application/json");
+                    v.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, dir);
+                    Uri u = cr.insert(coll, v);
+                    if (u == null) return false;
+                    try (OutputStream o = cr.openOutputStream(u)) { o.write(data); }
+                    /* keep only the newest 10 automatic backups (files this app created) */
+                    String[] cols = {android.provider.MediaStore.MediaColumns._ID};
+                    try (android.database.Cursor c = cr.query(coll, cols,
+                            android.provider.MediaStore.MediaColumns.RELATIVE_PATH + "=? AND " + android.provider.MediaStore.MediaColumns.DISPLAY_NAME + " LIKE ?",
+                            new String[]{dir, "גיבוי אוטומטי%"}, android.provider.MediaStore.MediaColumns.DATE_ADDED + " DESC")) {
+                        int k = 0;
+                        while (c != null && c.moveToNext()) {
+                            if (++k > 10) cr.delete(android.content.ContentUris.withAppendedId(coll, c.getLong(0)), null, null);
+                        }
+                    } catch (Exception ignored) {}
+                } else {
+                    File dir = new File(getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS), "KamaLevakesh");
+                    dir.mkdirs();
+                    try (OutputStream o = new java.io.FileOutputStream(new File(dir, name))) { o.write(data); }
+                    File[] all = dir.listFiles((d, n) -> n.startsWith("גיבוי אוטומטי"));
+                    if (all != null && all.length > 10) {
+                        java.util.Arrays.sort(all, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
+                        for (int k = 10; k < all.length; k++) all[k].delete();
+                    }
+                }
+                return true;
+            } catch (Exception e) { return false; }
+        }
         @JavascriptInterface public void copy(String text) {
             runOnUiThread(() -> {
                 android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);

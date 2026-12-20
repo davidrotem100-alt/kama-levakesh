@@ -479,6 +479,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       <p>לפני שמוחקים או מחליפים את האפליקציה, שומרים גיבוי של כל המתכונים, ואז משחזרים אותו.</p>
       <div class="btns"><button class="btn s" id="bkShare"><svg width="18" height="18"><use href="#i-share"/></svg>שמירת גיבוי</button>
         <label class="btn s file">שחזור מגיבוי<input type="file" id="bkFile" accept=".json,application/json,text/plain"></label></div>
+      <label class="f" for="dAuto">גיבוי אוטומטי</label>
+      <select id="dAuto"><option value="0">כבוי</option><option value="1">כל יום</option><option value="3">כל 3 ימים</option><option value="7">כל שבוע</option><option value="14">כל שבועיים</option></select>
+      <p class="hint" id="autoInfo"></p>
     </div>
   </div>
 </section>
@@ -761,7 +764,7 @@ function per(p){
 }
 
 /* ================= data ================= */
-const S=Object.assign({rate:60,profit:30,extras:0,round:5,ai:'claude'},store.get('settings',{}));
+const S=Object.assign({rate:60,profit:30,extras:0,round:5,ai:'claude',auto:7},store.get('settings',{}));
 /* AI apps the advice and handwriting requests go to (Android package names) */
 const AI={claude:['Claude','com.anthropic.claude'],chatgpt:['ChatGPT','com.openai.chatgpt'],gemini:['Gemini','com.google.android.apps.bard'],copilot:['Copilot','com.microsoft.copilot'],perplexity:['Perplexity','ai.perplexity.app.android'],ask:['אפליקציית AI','']};
 const ai=()=>AI[S.ai]||AI.claude;
@@ -1213,7 +1216,7 @@ $('askClaudeE').addEventListener('click',()=>{
 
 /* ================= bug reports, by email =================
    The address comes from the BUG_EMAIL setting at build time (see README). */
-const APP_VER='3.1',BUG_SUBJ='דיווח תקלה – כמה לבקש?';
+const APP_VER='3.2',BUG_SUBJ='דיווח תקלה – כמה לבקש?';
 const errs=store.get('errlog',[]);
 const logErr=m=>{errs.push(new Date().toISOString().slice(0,16)+' #'+location.hash.slice(1)+' '+String(m).slice(0,180));errs.splice(0,errs.length-10);store.set('errlog',errs)};
 addEventListener('error',e=>logErr(e.message+(e.filename?' @'+e.filename.split('/').pop()+':'+e.lineno:'')));
@@ -1233,11 +1236,29 @@ $('bugSend').addEventListener('click',()=>{
 /* settings */
 $('dAi').innerHTML=Object.entries(AI).map(([k,[n]])=>`<option value="${k}">${k==='ask'?'לבחור בכל פעם':n}</option>`).join('');
 $('dAi').addEventListener('change',e=>{S.ai=e.target.value;store.set('settings',S);aiApply()});
-function fillSettings(){$('dAi').value=S.ai;$('dRate').value=S.rate;$('dProfit').value=S.profit;$('dExtras').value=S.extras;$('dRound').value=S.round}
+function fillSettings(){$('dAi').value=S.ai;$('dAuto').value=String(num(S.auto));autoInfo();$('dRate').value=S.rate;$('dProfit').value=S.profit;$('dExtras').value=S.extras;$('dRound').value=S.round}
 [['dRate','rate'],['dProfit','profit'],['dExtras','extras'],['dRound','round']].forEach(([id,k])=>$(id).addEventListener('input',e=>{S[k]=num(e.target.value);store.set('settings',S)}));
 $('refresh').addEventListener('click',()=>refreshPrices(true));
+const backupData=()=>JSON.stringify({app:'kama-levakesh',v:1,saved:new Date().toISOString(),settings:S,recipes,map:MAP,events});
+/* automatic backup: when the app opens (or comes back) and a backup is due, a file is
+   saved to the phone's Downloads folder (KamaLevakesh). It stays there even if the app is removed. */
+function autoInfo(){
+  const last=store.get('lastAuto',0),canAuto=!!(window.Android&&Android.autoBackup);
+  $('autoInfo').textContent=!canAuto?'גיבוי אוטומטי זמין באפליקציה לאנדרואיד.':
+    (last?`גיבוי אחרון: ${new Date(last).toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'})}. `:'עוד לא נשמר גיבוי אוטומטי. ')+'הקבצים נשמרים בטלפון, בתיקיית ההורדות ← KamaLevakesh. 10 הגיבויים האחרונים נשמרים.';
+}
+function autoBackup(force){
+  const days=num(S.auto);if(!window.Android||!Android.autoBackup||(!days&&!force))return;
+  if(!force&&Date.now()-store.get('lastAuto',0)<days*864e5)return;
+  if(!recipes.length&&!events.length)return;
+  const d=new Date(),name=`גיבוי אוטומטי ${d.toISOString().slice(0,10)} ${String(d.getHours()).padStart(2,'0')}-${String(d.getMinutes()).padStart(2,'0')}.json`;
+  if(Android.autoBackup(name,backupData())){store.set('lastAuto',Date.now());if(force)toast('הגיבוי נשמר בתיקיית ההורדות');}
+  autoInfo();
+}
+$('dAuto').addEventListener('change',e=>{S.auto=num(e.target.value);store.set('settings',S);autoBackup(false);autoInfo()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoBackup(false)});
 $('bkShare').addEventListener('click',()=>{
-  const data=JSON.stringify({app:'kama-levakesh',v:1,saved:new Date().toISOString(),settings:S,recipes,map:MAP,events});
+  const data=backupData();
   const name=`גיבוי מתכונים ${new Date().toLocaleDateString('he-IL').replace(/\//g,'-')}.json`;
   if(window.Android&&Android.saveFile)Android.saveFile(name,data);
   else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=name;document.body.append(a);a.click();a.remove()}
@@ -1252,7 +1273,7 @@ $('bkFile').addEventListener('change',async e=>{
   }catch(err){toast('זה לא קובץ גיבוי של האפליקציה')}
 });
 
-aiApply();loadPrices();route();
+aiApply();loadPrices();route();setTimeout(()=>autoBackup(false),1500);
 freshPrices();
 if(!window.Android&&'serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
