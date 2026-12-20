@@ -339,7 +339,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         <label class="btn s file"><svg width="20" height="20"><use href="#i-file"/></svg>קובץ או תמונה<input type="file" id="rFile" accept=".txt,.pdf,text/plain,application/pdf,image/*"></label>
       </div>
       <div class="note" id="ocrNote" hidden>הטקסט נקרא מהתמונה. כדאי לעבור עליו ולתקן מה שלא נקרא נכון, ואז ללחוץ שוב על "זיהוי מצרכים".
-        <div class="btns"><button class="btn s" id="ocrClaude"><svg width="18" height="18"><use href="#i-spark"/></svg>לא נקרא טוב? קריאה בעזרת Claude</button></div></div>
+        <div class="btns"><button class="btn s" id="ocrClaude"><svg width="18" height="18"><use href="#i-spark"/></svg>לא נקרא טוב? קריאה בעזרת <span class="ainame">Claude</span></button></div></div>
       <p class="hint">אפשר גם לשתף מתכון ישר מוואטסאפ או מהדפדפן לאפליקציה (שיתוף ← "כמה לבקש?").</p>
     </div>
 
@@ -382,7 +382,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       <div class="facts" id="resFacts"></div>
       <div class="ptime"></div>
       <div class="btns"><button class="btn" style="background:#fff;color:var(--acc)" id="shareQuote"><svg width="18" height="18"><use href="#i-share"/></svg>שיתוף הפירוט</button>
-        <button class="btn claude" id="askClaudeR"><svg width="18" height="18"><use href="#i-magic"/></svg>התייעצות עם Claude</button></div>
+        <button class="btn claude" id="askClaudeR"><svg width="18" height="18"><use href="#i-magic"/></svg>התייעצות עם <span class="ainame">Claude</span></button></div>
     </div>
   </div>
 </section>
@@ -435,8 +435,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       <div class="ptime"></div>
       <div class="btns"><button class="btn" style="background:#fff;color:var(--acc)" id="eShare"><svg width="18" height="18"><use href="#i-share"/></svg>הצעה ללקוח</button>
         <button class="btn claude" id="eShop">רשימת קניות</button>
-        <button class="btn claude" id="askClaudeE"><svg width="18" height="18"><use href="#i-magic"/></svg>התייעצות עם Claude</button></div>
-      <p class="hint" style="color:#fff;opacity:.8">"התייעצות עם Claude" שולח את כל הנתונים לאפליקציית Claude (בוחרים בה ברשימת השיתוף), כדי לקבל עצה על התפריט והמחיר. נכלל במנוי הרגיל.</p>
+        <button class="btn claude" id="askClaudeE"><svg width="18" height="18"><use href="#i-magic"/></svg>התייעצות עם <span class="ainame">Claude</span></button></div>
+      <p class="hint" style="color:#fff;opacity:.8">"התייעצות" שולח את כל הנתונים לאפליקציית <span class="ainame">Claude</span>, כדי לקבל עצה על התפריט והמחיר. בלי תשלום נוסף על המנוי שלך.</p>
     </div>
   </div>
 </section>
@@ -455,6 +455,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       <label class="f" for="dExtras">עלויות נוספות לכמות, במתכון חדש (₪)</label><input type="number" inputmode="decimal" id="dExtras" min="0" step="0.5">
       <label class="f" for="dRound">עיגול המחיר המומלץ כלפי מעלה</label>
       <select id="dRound"><option value="1">לשקל הקרוב</option><option value="5">ל-5 ₪</option><option value="10">ל-10 ₪</option></select>
+    </div>
+    <div class="step">
+      <h3>אפליקציית בינה מלאכותית</h3>
+      <p>לאן לשלוח התייעצויות וקריאת מתכונים בכתב יד.</p>
+      <select id="dAi" aria-label="אפליקציית בינה מלאכותית"></select>
+      <p class="hint">אם האפליקציה לא מותקנת בטלפון, תיפתח רשימת שיתוף רגילה.</p>
     </div>
     <div class="step">
       <h3>מחירים</h3>
@@ -493,20 +499,20 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <label class="opt"><span class="ic"><svg width="26" height="26"><use href="#i-cam"/></svg></span><b>סריקה במצלמה</b><small>מצלמים דף מתכון, מודפס או מספר</small><input type="file" id="upCam" accept="image/*" capture="environment"></label>
     <label class="opt"><span class="ic"><svg width="26" height="26"><use href="#i-img"/></svg></span><b>תמונה מהגלריה</b><small>צילום מסך או תמונה של מתכון</small><input type="file" id="upImg" accept="image/*"></label>
     <label class="opt"><span class="ic"><svg width="26" height="26"><use href="#i-file"/></svg></span><b>קובץ</b><small>PDF או קובץ טקסט</small><input type="file" id="upFile" accept=".txt,.pdf,text/plain,application/pdf"></label>
-    <label class="opt"><span class="ic" style="background:#d97757;color:#fff"><svg width="26" height="26"><use href="#i-spark"/></svg></span><b>כתב יד? קריאה בעזרת Claude</b><small>שולחים תמונה לאפליקציית Claude, והיא מחזירה את המתכון כטקסט</small><input type="file" id="upClaude" accept="image/*"></label>
+    <label class="opt"><span class="ic" style="background:#d97757;color:#fff"><svg width="26" height="26"><use href="#i-spark"/></svg></span><b>כתב יד? קריאה בעזרת <span class="ainame">Claude</span></b><small>שולחים תמונה לאפליקציית <span class="ainame">Claude</span>, והיא מחזירה את המתכון כטקסט</small><input type="file" id="upClaude" accept="image/*"></label>
     <button class="opt" id="upType"><span class="ic"><svg width="26" height="26"><use href="#i-pen"/></svg></span><b>הקלדה או הדבקה</b><small>מקלידים, או מדביקים מוואטסאפ ומאתרים</small></button>
   </div>
   <div class="btns"><button class="btn s" id="upClose">ביטול</button></div>
 </dialog>
 <dialog id="dlgClaude">
-  <h3>קריאה בעזרת Claude</h3>
+  <h3>קריאה בעזרת <span class="ainame">Claude</span></h3>
   <ol style="margin:0;padding-inline-start:22px;line-height:1.6">
-    <li>לוחצים "שליחה ל-Claude" ובוחרים באפליקציית <b>Claude</b> ברשימת השיתוף.</li>
+    <li>לוחצים "שליחה ל-<span class="ainame">Claude</span>" (אם צריך, בוחרים באפליקציית <b class="ainame">Claude</b> ברשימת השיתוף).</li>
     <li>התמונה והבקשה מגיעות לשיחה. אם הבקשה לא מופיעה, מדביקים אותה (היא כבר הועתקה).</li>
-    <li>כש-Claude עונה: לחיצה ארוכה על התשובה ← <b>שיתוף</b> ← <b>כמה לבקש?</b><br>או מעתיקים, חוזרים לכאן, ובוחרים "הקלדה או הדבקה".</li>
+    <li>כש-<span class="ainame">Claude</span> עונה: לחיצה ארוכה על התשובה ← <b>שיתוף</b> ← <b>כמה לבקש?</b><br>או מעתיקים, חוזרים לכאן, ובוחרים "הקלדה או הדבקה".</li>
   </ol>
-  <p class="hint">נכלל במנוי הרגיל של Claude.</p>
-  <div class="btns"><button class="btn p" id="cSend" style="white-space:nowrap;flex:2 1 auto"><svg width="18" height="18"><use href="#i-spark"/></svg>שליחה ל-Claude</button><button class="btn s" id="cClose">ביטול</button></div>
+  <p class="hint">בלי תשלום נוסף על המנוי שלך. את האפליקציה מחליפים בהגדרות.</p>
+  <div class="btns"><button class="btn p" id="cSend" style="white-space:nowrap;flex:2 1 auto"><svg width="18" height="18"><use href="#i-spark"/></svg>שליחה ל-<span class="ainame">Claude</span></button><button class="btn s" id="cClose">ביטול</button></div>
 </dialog>
 <div class="busy" id="busy" hidden><div><svg class="mom" viewBox="0 0 160 210" aria-hidden="true"><use href="#c-girl"/></svg><b id="busyT">רגע, אנחנו קוראות את המתכון…</b><p>זה קורה בטלפון, בלי אינטרנט.</p><div class="pbar"><i id="busyP"></i></div></div></div>
 <div class="toast" id="toast" role="status"></div>
@@ -741,7 +747,11 @@ function per(p){
 }
 
 /* ================= data ================= */
-const S=Object.assign({rate:60,profit:30,extras:0,round:5},store.get('settings',{}));
+const S=Object.assign({rate:60,profit:30,extras:0,round:5,ai:'claude'},store.get('settings',{}));
+/* AI apps the advice and handwriting requests go to (Android package names) */
+const AI={claude:['Claude','com.anthropic.claude'],chatgpt:['ChatGPT','com.openai.chatgpt'],gemini:['Gemini','com.google.android.apps.bard'],copilot:['Copilot','com.microsoft.copilot'],perplexity:['Perplexity','ai.perplexity.app.android'],ask:['אפליקציית AI','']};
+const ai=()=>AI[S.ai]||AI.claude;
+function aiApply(){document.querySelectorAll('.ainame').forEach(e=>e.textContent=ai()[0])}
 let recipes=store.get('recipes',[]);
 let MAP=store.get('map',{}); /* core ingredient name -> chosen product */
 let events=store.get('events',[]);
@@ -954,11 +964,11 @@ $('cSend').addEventListener('click',async()=>{
   const f=claudeImg;$('dlgClaude').close();if(!f)return;
   try{
     const c=await imageCanvas(f,true),data=c.toDataURL('image/jpeg',.85);
-    if(window.Android&&Android.shareImage){Android.copy&&Android.copy(CLAUDE_READ);Android.shareImage(data.split(',')[1],CLAUDE_READ);return}
+    if(window.Android&&Android.shareImage){Android.copy&&Android.copy(CLAUDE_READ);Android.shareImage(data.split(',')[1],CLAUDE_READ,ai()[1]);return}
     navigator.clipboard?.writeText(CLAUDE_READ).catch(()=>{});
     const file=new File([await (await fetch(data)).blob()],'מתכון.jpg',{type:'image/jpeg'});
     if(navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file],text:CLAUDE_READ});
-    else{const a=document.createElement('a');a.href=data;a.download='מתכון.jpg';document.body.append(a);a.click();a.remove();toast('התמונה נשמרה והבקשה הועתקה. מצרפים אותן בשיחה עם Claude.')}
+    else{const a=document.createElement('a');a.href=data;a.download='מתכון.jpg';document.body.append(a);a.click();a.remove();toast(`התמונה נשמרה והבקשה הועתקה. מצרפים אותן בשיחה עם ${ai()[0]}.`)}
   }catch(e){if(e&&e.name!=='AbortError')toast('לא הצלחתי לשלוח את התמונה')}
 });
 $('upClaude').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';$('dlgUp').close();askClaude(f)});
@@ -1039,6 +1049,7 @@ $('mSave').addEventListener('click',()=>{
 });
 $('pClose').addEventListener('click',()=>$('dlgProd').close());
 
+const aiShare=(t)=>{if(window.Android&&Android.shareTextTo){Android.copy&&Android.copy(t);Android.shareTextTo(t,ai()[1])}else shareOut(t,`הטקסט הועתק. מדביקים אותו בשיחה עם ${ai()[0]}.`)};
 const shareOut=(t,msg)=>{if(window.Android&&Android.shareText)Android.shareText(t);else if(navigator.share)navigator.share({text:t}).catch(()=>{});else navigator.clipboard?.writeText(t).then(()=>toast(msg||'הטקסט הועתק'))};
 const hm=m=>{m=Math.round(m);const h=Math.floor(m/60),mm=m%60;return m?(h?h+' ש\' ':'')+(mm?mm+' דק\'':''):'—'};
 const uname=u=>UNITS.find(x=>x[0]===u)?.[1]||'';
@@ -1052,7 +1063,7 @@ $('askClaudeR').addEventListener('click',()=>{
   r.rows.forEach(row=>{const p=live(row.prod),k=rowCost(row,p);L.push(`- ${row.name} ${row.qty} ${uname(row.unit)}${p?` (${p.name}, ${ils(p.price)})`:''}: ${k==null?'לא חושב':ils(k)}`)});
   L.push('',`ההזמנה: ${c.n} כמויות, ${c.units||'?'} יחידות, ${hm(c.minutes)} עבודה, מחיר מומלץ ${ils(c.price)}.`,'',
     'שאלות:','1. המחיר נראה הגיוני ביחס למה שגובים בישראל על מוצר כזה?','2. איפה אפשר לחסוך במצרכים בלי לפגוע בטעם?','3. אם צריך גרסה פרווה (או חלבית), מה להחליף ואיך זה ישנה את העלות?');
-  shareOut(L.join('\n'),'הטקסט הועתק. מדביקים אותו בשיחה עם Claude.');
+  aiShare(L.join('\n'));
 });
 
 /* share the quote */
@@ -1183,11 +1194,13 @@ $('askClaudeE').addEventListener('click',()=>{
   L.push('',`סה"כ: ${hm(c.minutes)} עבודה, מצרכים ${ils(c.ing)}, מחיר מומלץ ${ils(c.price)}${c.portions?` (${ils(c.price/c.portions)} למנה)`:''}${c.add?`, כולל תוספות ${ils(c.add)}`:''}.`,'','כל המתכונים שלי:');
   recipes.forEach(r=>L.push('- '+recipeFacts(r)));
   L.push('','שאלות:','1. התפריט מתאים לאירוע כזה? מה היית מחליף או מוסיף מתוך המתכונים שלי?','2. המחיר הכולל והמחיר למנה הגיוניים בשוק בישראל? כדאי לעגל או להציע חבילות?','3. איך לחלק את העבודה בימים שלפני האירוע, ומה אפשר להכין מראש ולהקפיא?');
-  shareOut(L.join('\n'),'הטקסט הועתק. מדביקים אותו בשיחה עם Claude.');
+  aiShare(L.join('\n'));
 });
 
 /* settings */
-function fillSettings(){$('dRate').value=S.rate;$('dProfit').value=S.profit;$('dExtras').value=S.extras;$('dRound').value=S.round}
+$('dAi').innerHTML=Object.entries(AI).map(([k,[n]])=>`<option value="${k}">${k==='ask'?'לבחור בכל פעם':n}</option>`).join('');
+$('dAi').addEventListener('change',e=>{S.ai=e.target.value;store.set('settings',S);aiApply()});
+function fillSettings(){$('dAi').value=S.ai;$('dRate').value=S.rate;$('dProfit').value=S.profit;$('dExtras').value=S.extras;$('dRound').value=S.round}
 [['dRate','rate'],['dProfit','profit'],['dExtras','extras'],['dRound','round']].forEach(([id,k])=>$(id).addEventListener('input',e=>{S[k]=num(e.target.value);store.set('settings',S)}));
 $('refresh').addEventListener('click',()=>refreshPrices(true));
 $('bkShare').addEventListener('click',()=>{
@@ -1206,7 +1219,7 @@ $('bkFile').addEventListener('change',async e=>{
   }catch(err){toast('זה לא קובץ גיבוי של האפליקציה')}
 });
 
-loadPrices();route();
+aiApply();loadPrices();route();
 freshPrices();
 if(!window.Android&&'serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }

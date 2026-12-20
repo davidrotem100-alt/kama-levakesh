@@ -124,6 +124,15 @@ public class MainActivity extends Activity {
         return "application/octet-stream";
     }
 
+    private void sendTo(Intent i, String pkg) {
+        if (pkg != null && !pkg.isEmpty()) {
+            Intent d = new Intent(i).setPackage(pkg);
+            try { startActivity(d); return; }
+            catch (android.content.ActivityNotFoundException e) { toast("האפליקציה לא מותקנת. בוחרים אחרת מהרשימה."); }
+        }
+        startActivity(Intent.createChooser(i, "שליחה"));
+    }
+
     private void toast(String t) { Toast.makeText(this, t, Toast.LENGTH_LONG).show(); }
 
     class Bridge {
@@ -140,7 +149,14 @@ public class MainActivity extends Activity {
             });
         }
         /** Shares a photo (JPEG as base64) together with a request text, for example to the Claude app. */
-        @JavascriptInterface public void shareImage(String b64, String text) {
+        /** Sends text straight to one app (by package name); falls back to the share list. */
+        @JavascriptInterface public void shareTextTo(String text, String pkg) {
+            Intent i = new Intent(Intent.ACTION_SEND);
+            i.setType("text/plain");
+            i.putExtra(Intent.EXTRA_TEXT, text);
+            runOnUiThread(() -> sendTo(i, pkg));
+        }
+        @JavascriptInterface public void shareImage(String b64, String text, String pkg) {
             try {
                 File dir = new File(getCacheDir(), "cam");
                 dir.mkdirs();
@@ -155,7 +171,7 @@ public class MainActivity extends Activity {
                 i.putExtra(Intent.EXTRA_TEXT, text);
                 i.setClipData(ClipData.newRawUri("", u));
                 i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                runOnUiThread(() -> startActivity(Intent.createChooser(i, "שליחה ל-Claude")));
+                runOnUiThread(() -> sendTo(i, pkg));
             } catch (Exception e) { runOnUiThread(() -> toast("לא הצלחתי לשתף את התמונה")); }
         }
         @JavascriptInterface public void saveFile(String name, String text) {
