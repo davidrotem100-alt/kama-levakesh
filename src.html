@@ -363,7 +363,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       <p>בודקים שהכמות והמוצר נכונים. לחיצה על המוצר מחליפה אותו.</p>
       <div class="ing" id="ing"></div>
       <div class="btns"><button class="btn s" id="addRow"><svg width="18" height="18"><use href="#i-plus"/></svg>הוספת מצרך</button></div>
-      <div class="total"><span>עלות המצרכים לכמות אחת</span><strong id="ingTotal">₪0</strong></div>
+      <div class="total"><span id="ingLbl">עלות המצרכים לכמות אחת</span><strong id="ingTotal">₪0</strong></div>
     </div>
 
     <div class="step" id="sTime" hidden>
@@ -482,6 +482,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         <div><label class="f" for="dProfit">אחוז רווח</label><input type="number" inputmode="decimal" id="dProfit" min="0"></div>
       </div>
       <label class="f" for="dExtras">עלויות נוספות לכמות, במתכון חדש (₪)</label><input type="number" inputmode="decimal" id="dExtras" min="0" step="0.5">
+      <label class="f" for="dWhole">עלות המצרכים לפי</label>
+      <select id="dWhole"><option value="1">אריזות שלמות, מה שקונים בפועל</option><option value="0">רק הכמות שנכנסת למתכון</option></select>
       <label class="f" for="dRound">עיגול המחיר המומלץ כלפי מעלה</label>
       <select id="dRound"><option value="1">לשקל הקרוב</option><option value="5">ל-5 ₪</option><option value="10">ל-10 ₪</option></select>
     </div>
@@ -807,6 +809,17 @@ function bestBuy(need,fam){
   }
   return best;
 }
+/* what to actually buy for `n` batches of a row: whole packages, the cheapest mix of sizes */
+function buyFor(row,p,n){
+  if(!p)return null;const need=needed(row,p);if(need==null)return null;
+  if(need===0)return{cost:0,parts:[],mine:0,amt:0};
+  if(need.packs!=null){const k=Math.ceil(need.packs*n-1e-9);return{cost:k*p.price,parts:[[p,k]],mine:k*p.price,amt:0}}
+  const amt=need*n,mine=Math.ceil(amt/p.amount-1e-9)*p.price;
+  const b=p.manual?{cost:mine,parts:[[p,Math.ceil(amt/p.amount-1e-9)]]}:bestBuy(amt,family(p,row));
+  const r2=x=>Math.round(x*100)/100;
+  return{cost:r2(b.cost),parts:b.parts,mine:r2(mine),amt};
+}
+const whole=()=>S.whole!==false;
 const buyTxt=(parts,mine)=>parts.map(([p,k])=>`${mine&&p.code===mine.code?pkg(p):p.name} × ${k}`).join(' + ');
 /* a hint when other package sizes of the same product cost less for this amount */
 function saving(p,need,row){
@@ -850,8 +863,12 @@ function touch(){
 /* ================= calculation ================= */
 function calc(r,nOver){
   let ing=0,missing=0;
-  for(const row of r.rows){const c=rowCost(row,live(row.prod));if(c==null){if(row.unit!=='pinch')missing++}else ing+=c}
   const n=nOver!=null?nOver:Math.max(num(r.n)||1,.01),t1=num(r.t1),t2=num(r.t2);
+  for(const row of r.rows){
+    const p=live(row.prod);
+    if(whole()){const b=buyFor(row,p,n);if(b==null){if(row.unit!=='pinch')missing++}else ing+=b.cost/n}
+    else{const c=rowCost(row,p);if(c==null){if(row.unit!=='pinch')missing++}else ing+=c}
+  }
   const minutes=t1?(t2?t1+(t2-t1)*(n-1):t1*n):0;
   const rate=num(S.rate),profit=num(S.profit);
   const extras=(r.extras!==''&&r.extras!=null?num(r.extras):S.extras)*n;
@@ -914,6 +931,7 @@ const TIPS=[
   ['#eShop','רשימת קניות מוכנה לאירוע, באריזות הכי משתלמות.'],
   ['#eShare','שולחים ללקוח את הצעת המחיר.'],
   ['#dRate','השכר לשעה ואחוז הרווח חלים על כל המתכונים.'],
+  ['#dWhole','אריזות שלמות: אם צריך 370 מ"ל שמנת, מחושבות 2 אריזות של 250 מ"ל, כמו בקנייה.'],
   ['#dAi','בוחרים לאיזו אפליקציית AI לשלוח: Claude, ChatGPT, Gemini ועוד.'],
   ['#dAuto','כל כמה ימים לשמור גיבוי אוטומטי בטלפון.'],
   ['#gIn','מתחברים עם גוגל, והמתכונים נשמרים בענן ומסתנכרנים בין טלפונים.']];
@@ -1031,18 +1049,25 @@ function recalc(){
   const r=cur;if(!r)return;
   r.rows.forEach((row,i)=>{
     const p=live(row.prod),c=rowCost(row,p),el=$('c'+i),w=$('w'+i);if(!el)return;
-    el.textContent=c==null?'—':ils(c);
+    const n=Math.max(num(r.n)||1,1),buy=whole()?buyFor(row,p,n):null;
+    el.textContent=c==null?'—':ils(buy?buy.cost:c);
     let msg='';
     if(!p)msg='צריך לבחור מוצר';
     else if(row.unit!=='pinch'&&!num(row.qty))msg='חסרה כמות';
     else if(c==null)msg=p.base==='u'?'המוצר נמכר ביחידות. בחרו יחידות או חבילות.':'אי אפשר להמיר את היחידה הזו למשקל. בחרו גרם או מ"ל.';
     w.textContent=msg;w.hidden=!msg;w.parentElement.classList.toggle('bad',!!msg);
-    const t=$('tip'+i),need=p&&!msg?needed(row,p):null,n=Math.max(num(r.n)||1,1);
+    const t=$('tip'+i),need=p&&!msg?needed(row,p):null;
+    if(t&&whole()){
+      const show=buy&&!msg&&buy.parts.length;t.hidden=!show;
+      if(show)t.innerHTML=`🛒 ${n>1?`ל-${n} כמויות `:''}קונים <b>${esc(buyTxt(buy.parts,p))}</b> · ${ils(buy.cost)}`+(buy.mine-buy.cost>=Math.max(1,buy.mine*.03)?`<br>💡 הכי משתלם. <b>חיסכון ${ils(buy.mine-buy.cost)}</b> מול ${pkg(p)} × ${Math.ceil(buy.amt/p.amount-1e-9)}`:'');
+      return;
+    }
     const sv=need!=null&&need.packs==null?saving(p,need*n,row):null;
     if(t){t.hidden=!sv;if(sv)t.innerHTML=`💡 ${n>1?`ל-${n} כמויות`:'לכמות הזו'} עדיף לקנות <b>${esc(buyTxt(sv.best.parts,p))}</b> ב-${ils(sv.best.cost)} במקום ${pkg(p)} × ${Math.ceil(need*n/p.amount-1e-9)} ב-${ils(sv.mine)}. <b>חיסכון ${ils(sv.save)}</b>`}
   });
   const c=calc(r);
-  $('ingTotal').textContent=ils(c.ing);$('rKindAuto').textContent='זיהוי אוטומטי: '+KIND[autoKind(r)];
+  $('ingTotal').textContent=ils(whole()?c.ingN:c.ing);
+  $('ingLbl').textContent=whole()?(c.n===1?'עלות המצרכים, באריזות שלמות':`עלות המצרכים ל-${c.n} כמויות, באריזות שלמות`):'עלות המצרכים לכמות אחת';$('rKindAuto').textContent='זיהוי אוטומטי: '+KIND[autoKind(r)];
   $('resLbl').textContent=c.n===1?'מחיר מומלץ לכמות אחת':`מחיר מומלץ ל-${c.n} כמויות`;
   $('resPrice').textContent=ils(c.price);
   $('resSub').textContent=(c.units?`${ils(c.price/c.units)} ליחידה · ${c.units} יחידות`:'')+(c.missing?`${c.units?' · ':''}חסרים ${c.missing} מצרכים בחישוב`:'');
@@ -1407,7 +1432,7 @@ $('askClaudeE').addEventListener('click',()=>{
 
 /* ================= bug reports, by email =================
    The address comes from the BUG_EMAIL setting at build time (see README). */
-const APP_VER='4.5',BUG_SUBJ='דיווח תקלה – כמה לבקש?';
+const APP_VER='4.6',BUG_SUBJ='דיווח תקלה – כמה לבקש?';
 const errs=store.get('errlog',[]);
 const logErr=m=>{errs.push(new Date().toISOString().slice(0,16)+' #'+location.hash.slice(1)+' '+String(m).slice(0,180));errs.splice(0,errs.length-10);store.set('errlog',errs)};
 addEventListener('error',e=>logErr(e.message+(e.filename?' @'+e.filename.split('/').pop()+':'+e.lineno:'')));
@@ -1427,7 +1452,7 @@ $('bugSend').addEventListener('click',()=>{
 /* settings */
 $('dAi').innerHTML=Object.entries(AI).map(([k,[n]])=>`<option value="${k}">${k==='ask'?'לבחור בכל פעם':n}</option>`).join('');
 $('dAi').addEventListener('change',e=>{S.ai=e.target.value;S._t=Date.now();store.set('settings',S);aiApply();schedSync()});
-function fillSettings(){gUI();$('dAi').value=S.ai;$('dAuto').value=String(num(S.auto));autoInfo();$('dRate').value=S.rate;$('dProfit').value=S.profit;$('dExtras').value=S.extras;$('dRound').value=S.round;$('dCoach').checked=coachOn()}
+function fillSettings(){gUI();$('dAi').value=S.ai;$('dAuto').value=String(num(S.auto));autoInfo();$('dRate').value=S.rate;$('dProfit').value=S.profit;$('dExtras').value=S.extras;$('dRound').value=S.round;$('dCoach').checked=coachOn();$('dWhole').value=whole()?'1':'0'}
 [['dRate','rate'],['dProfit','profit'],['dExtras','extras'],['dRound','round']].forEach(([id,k])=>$(id).addEventListener('input',e=>{S[k]=num(e.target.value);S._t=Date.now();store.set('settings',S);schedSync()}));
 $('refresh').addEventListener('click',()=>refreshPrices(true));
 const backupData=()=>JSON.stringify({app:'kama-levakesh',v:1,saved:new Date().toISOString(),settings:S,recipes,map:MAP,events,tomb:TOMB});
@@ -1533,6 +1558,7 @@ $('gOut').addEventListener('click',()=>{
   Object.assign(G,{token:null,exp:0,on:false,email:'',fileId:'',err:''});['gOn','gEmail','gFile'].forEach(k=>store.set(k,k==='gOn'?false:''));gUI();
 });
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&G.on&&Date.now()-G.last>2*60e3)syncNow(false)});
+$('dWhole').addEventListener('change',e=>{S.whole=e.target.value==='1';S._t=Date.now();store.set('settings',S);schedSync()});
 $('dCoach').addEventListener('change',e=>{S.coach=e.target.checked;S._t=Date.now();store.set('settings',S);if(S.coach)coachSoon(400);else coachHide()});
 $('coachReset').addEventListener('click',()=>{CO.seen={};store.set('coach',CO.seen);S.coach=true;S._t=Date.now();store.set('settings',S);$('dCoach').checked=true;CO.shown=0;toast('ההדרכה תתחיל מההתחלה');location.hash=''});
 $('dAuto').addEventListener('change',e=>{S.auto=num(e.target.value);store.set('settings',S);autoBackup(false);autoInfo()});
