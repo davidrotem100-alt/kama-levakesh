@@ -120,6 +120,21 @@ public class MainActivity extends Activity {
         web.evaluateJavascript("window.sharedText&&window.sharedText(" + JSONObject.quote(t) + ")", null);
     }
 
+    private volatile boolean waitClip = false;
+    @Override public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (!hasFocus || !waitClip || web == null) return;
+        String t = "";
+        try {
+            android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (cm != null && cm.hasPrimaryClip() && cm.getPrimaryClip().getItemCount() > 0) {
+                CharSequence c = cm.getPrimaryClip().getItemAt(0).coerceToText(this);
+                if (c != null) t = c.toString();
+            }
+        } catch (Exception ignored) {}
+        web.evaluateJavascript("window.onClip&&onClip(" + JSONObject.quote(t) + ")", null);
+    }
+
     /* ---- Google sign-in: an access token for the app's hidden Drive folder ---- */
     private void googleToken(boolean interactive) {
         AuthorizationRequest req = AuthorizationRequest.builder().setRequestedScopes(java.util.Arrays.asList(
@@ -215,6 +230,8 @@ public class MainActivity extends Activity {
                 return true;
             } catch (Exception e) { return false; }
         }
+        /** After sending a photo to an AI app: when we are back, hand the copied answer to the page. */
+        @JavascriptInterface public void expectClip(boolean on) { waitClip = on; }
         @JavascriptInterface public void copy(String text) {
             runOnUiThread(() -> {
                 android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
