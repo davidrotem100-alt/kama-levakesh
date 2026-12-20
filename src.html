@@ -146,6 +146,8 @@ dialog h3{margin:0 0 10px;font-size:20px}
 .res button.on{outline:2px solid var(--acc)}
 .tip{margin-top:6px;padding:8px 10px;border-radius:10px;background:#e6fbf3;border:2px dashed var(--teal);font-size:13.5px;line-height:1.45}
 .tip b{color:#0a7d55}
+.tip .chip{display:inline-block;margin:6px 0 0 6px;padding:4px 12px;border:2px solid #1d1a2f;border-radius:999px;background:#fff;color:#1d1a2f;font:inherit;font-weight:700;font-size:13.5px;cursor:pointer}
+.tip .chip.go{background:var(--yel)}
 details{margin-top:12px}
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:14px;background:var(--surf2)}
 .seg button{min-height:44px;border:0;border-radius:11px;background:transparent;font-weight:700;cursor:pointer}
@@ -393,6 +395,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       <div class="lbl" id="resLbl">מחיר מומלץ להזמנה</div>
       <div class="big" id="resPrice">₪0</div>
       <div class="sub" id="resSub"></div>
+      <div class="tip" id="nTip" hidden style="color:#1d1a2f;text-align:start"></div>
       <div class="bars" id="resBars"></div>
       <div class="facts" id="resFacts"></div>
       <div class="ptime"></div>
@@ -432,6 +435,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       <label class="f" for="eAdd">הוספת קינוח</label>
       <select id="eAdd"></select>
       <div class="total"><span>סה"כ מנות בתפריט</span><strong id="eCount">0</strong></div>
+      <div class="tip" id="eTip" hidden></div>
     </div>
     <div class="step" id="eExtra" hidden>
       <h3><i>3</i>תוספות</h3>
@@ -1070,6 +1074,8 @@ function recalc(){
   $('ingLbl').textContent=whole()?(c.n===1?'עלות המצרכים, באריזות שלמות':`עלות המצרכים ל-${c.n} כמויות, באריזות שלמות`):'עלות המצרכים לכמות אחת';$('rKindAuto').textContent='זיהוי אוטומטי: '+KIND[autoKind(r)];
   $('resLbl').textContent=c.n===1?'מחיר מומלץ לכמות אחת':`מחיר מומלץ ל-${c.n} כמויות`;
   $('resPrice').textContent=ils(c.price);
+  const bt=whole()?batchTips(r):null;$('nTip').hidden=!bt;
+  if(bt)$('nTip').innerHTML=`💡 ב-${c.n===1?'כמות אחת':c.n+' כמויות'} נשארים באריזות מצרכים בשווי ${ils(bt.now)}. עם פחות שאריות:<br>`+bt.opts.map(o=>`<button class="chip" data-n="${o.n}">${o.n===1?'כמות אחת':o.n+' כמויות'} · שארית ${ils(o.x)}</button>`).join('');
   $('resSub').textContent=(c.units?`${ils(c.price/c.units)} ליחידה · ${c.units} יחידות`:'')+(c.missing?`${c.units?' · ':''}חסרים ${c.missing} מצרכים בחישוב`:'');
   const parts=[['מצרכים',c.ingN],['עבודה',c.labor],['עלויות נוספות',c.extras],['רווח',c.profit]].filter(x=>x[1]>0.004),mx=Math.max(...parts.map(x=>x[1]),1);
   $('resBars').innerHTML=parts.map(([l,v])=>`<div class="bar"><div class="t"><span>${l}</span><b>${ils(v)}</b></div><div class="tr"><i style="width:${v/mx*100}%"></i></div></div>`).join('');
@@ -1082,6 +1088,7 @@ $('rName').addEventListener('input',e=>{cur.name=e.target.value;$('rTitle').text
 $('rText').addEventListener('input',e=>{cur.text=e.target.value;touch()});
 for(const f of FIELDS)$(f).addEventListener('input',e=>{cur[f]=e.target.value;recalc();touch()});
 $('rKind').addEventListener('change',e=>{cur.kind=e.target.value;touch()});
+$('nTip').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;cur.n=+b.dataset.n;$('nBatch').value=cur.n;recalc();touch()});
 $('nBatch').addEventListener('input',e=>{cur.n=num(e.target.value)||1;recalc();touch()});
 $('ing').addEventListener('input',e=>{
   const k=e.target.dataset.k;if(!k)return;const i=+e.target.closest('.it').dataset.i,row=cur.rows[i];
@@ -1324,6 +1331,48 @@ function evBuy(lines){
   });
   return{items,loose:[...new Set(loose)],total:Math.round(total*100)/100,saved:Math.round(saved*100)/100};
 }
+/* leftovers: what the whole packages cost beyond what the recipes actually use */
+function wasteOf(lines){
+  let prop=0;for(const l of lines)if(l.n)prop+=calc(l.r,l.n,true).ingN;
+  const B=evBuy(lines);return{whole:B.total,prop,waste:Math.max(0,B.total-prop)};
+}
+/* a recipe: batch counts near the current one that leave less in the packages */
+function batchTips(r){
+  const cur=Math.max(num(r.n)||1,.5),opts=[];
+  const w=n=>wasteOf([{r,n}]).waste;
+  const now=w(cur);if(now<3)return null;
+  for(let n=Math.max(.5,cur-1);n<=cur+3+1e-9;n+=.5){if(Math.abs(n-cur)<1e-9)continue;const x=w(n);if(x<now*.5)opts.push({n,x})}
+  opts.sort((a,b)=>a.x-b.x||Math.abs(a.n-cur)-Math.abs(b.n-cur));
+  return opts.length?{now,opts:opts.slice(0,3).sort((a,b)=>a.n-b.n)}:null;
+}
+/* an event: move half batches between the desserts (and round up to full batches) so the packages are used better.
+   Keeps at least the portions asked for; picks the split with the lowest total cost (ingredients in whole packages, work, extras). */
+function evBetter(e){
+  const L=[];for(const it of e.items){const r=recipes.find(x=>x.id===it.rid);if(!r)continue;const y=num(r.yield);if(!y||!num(it.portions))return null;L.push({it,r,y,n:batchesFor(r,num(it.portions))})}
+  if(!L.length)return null;
+  const target=num(e.portions)||L.reduce((a,l)=>a+num(l.it.portions),0);
+  const memo=new Map();
+  const cost=ns=>{const k=ns.join(',');if(memo.has(k))return memo.get(k);
+    const lines=L.map((l,i)=>({r:l.r,n:ns[i]}));let c=evBuy(lines).total;
+    lines.forEach(l=>{if(l.n){const x=calc(l.r,l.n,true);c+=x.labor+x.extras}});memo.set(k,c);return c};
+  const units=ns=>ns.reduce((a,n,i)=>a+n*L[i].y,0);
+  const start=L.map(l=>l.n),u0=units(start),base=cost(start)/u0,cap=Math.max(target,u0)*1.08;
+  /* stay close to the menu that was chosen: each dessert moves by half a batch at most */
+  const ok=t=>t.every((n,i)=>n>=.5&&Math.abs(n-start[i])<=.5+1e-9)&&units(t)>=target&&units(t)<=cap;
+  let best=start.slice(),bc=base;
+  for(let step=0;step<30;step++){
+    let moved=false;
+    for(let i=0;i<L.length;i++){
+      const tries=[];for(const d of [-.5,.5]){const t=best.slice();t[i]+=d;tries.push(t)}
+      for(let j=0;j<L.length;j++)if(i!==j){const t=best.slice();t[i]+=.5;t[j]-=.5;tries.push(t)}
+      for(const t of tries){if(!ok(t))continue;const c=cost(t)/units(t);if(c<bc*.995){bc=c;best=t;moved=true}}
+    }
+    if(!moved)break;
+  }
+  const w0=wasteOf(L.map((l,i)=>({r:l.r,n:start[i]}))).waste,w1=wasteOf(L.map((l,i)=>({r:l.r,n:best[i]}))).waste;
+  if(bc>base*.98||w1>=w0)return null;
+  return{lines:L.map((l,i)=>({...l,from:start[i],to:best[i],portions:Math.round(best[i]*l.y)})),per0:base,per1:bc,c0:cost(start),c1:cost(best),w0,w1,units:units(best),target};
+}
 function evCalc(e){
   let ing=0,labor=0,extras=0,minutes=0,missing=0,portions=0;
   const lines=[];
@@ -1390,6 +1439,10 @@ function evRender(){
         <button class="del" data-del="${i}" aria-label="הסרה">${ico('x',18)}</button></div>
       ${warn?`<div class="warn">${warn}</div>`:''}</div>`}).join('');
   $('eCount').textContent=`${c.portions}${num(e.portions)?' מתוך '+num(e.portions):''}`;
+  const bb=whole()?evBetter(e):null;$('eTip').hidden=!bb;EVB=bb;
+  if(bb)$('eTip').innerHTML=`💡 <b>חלוקה עם פחות שאריות</b>: ${bb.units} מנות במקום ${Math.round(bb.target)}. העלות (לפני רווח) ${bb.c1<bb.c0?`יורדת מ-${ils(bb.c0)} ל-${ils(bb.c1)}`:`${ils(bb.c1)} במקום ${ils(bb.c0)}`}, כלומר ${ils(bb.per1)} למנה במקום ${ils(bb.per0)}.<br>`+
+    bb.lines.filter(l=>l.from!==l.to||l.portions!==num(l.it.portions)).map(l=>`• ${esc(l.r.name)}: ${l.portions} מנות (${l.to===1?'כמות אחת':l.to+' כמויות'})`).join('<br>')+
+    `<br><small>השאריות באריזות יורדות מ-${ils(bb.w0)} ל-${ils(bb.w1)}.</small><br><button class="chip go" id="eTipGo">להחליף לחלוקה הזו</button>`;
   $('ePrice').textContent=ils(c.price);
   $('eSub').textContent=(c.portions?`${ils(c.price/c.portions)} למנה · ${c.portions} מנות`:'')+(c.add?` · כולל תוספות ${ils(c.add)}`:'');
   const parts=[['מצרכים',c.ing],['עבודה',c.labor],['עלויות נוספות',c.extras],['רווח',c.profit],['תוספות',c.add]].filter(x=>x[1]>0.004),mx=Math.max(...parts.map(x=>x[1]),1);
@@ -1398,6 +1451,8 @@ function evRender(){
     `<div><b>${ils(c.ing+c.extras)}</b><span>הוצאה מהכיס</span></div><div><b>${c.minutes?ils((c.food-c.ing-c.extras)/(c.minutes/60)):'—'}</b><span>מה שנשאר לך לשעה</span></div>`;
   showPtime();
 }
+let EVB=null;
+$('eTip').addEventListener('click',e=>{if(!e.target.closest('#eTipGo')||!EVB)return;for(const l of EVB.lines)l.it.portions=l.portions;evTouch();evRender();toast('החלוקה עודכנה')});
 $('eName').addEventListener('input',e=>{ev.name=e.target.value;$('eTitle').textContent=ev.name||'הצעה לאירוע';evTouch()});
 $('eDate').addEventListener('input',e=>{ev.date=e.target.value;evTouch()});
 $('ePortions').addEventListener('input',e=>{ev.portions=e.target.value;evTouch();evRender()});
@@ -1449,7 +1504,7 @@ $('askClaudeE').addEventListener('click',()=>{
 
 /* ================= bug reports, by email =================
    The address comes from the BUG_EMAIL setting at build time (see README). */
-const APP_VER='4.7',BUG_SUBJ='דיווח תקלה – כמה לבקש?';
+const APP_VER='4.8',BUG_SUBJ='דיווח תקלה – כמה לבקש?';
 const errs=store.get('errlog',[]);
 const logErr=m=>{errs.push(new Date().toISOString().slice(0,16)+' #'+location.hash.slice(1)+' '+String(m).slice(0,180));errs.splice(0,errs.length-10);store.set('errlog',errs)};
 addEventListener('error',e=>logErr(e.message+(e.filename?' @'+e.filename.split('/').pop()+':'+e.lineno:'')));
