@@ -2,7 +2,7 @@ name: Build APK
 on:
   push:
     branches: [main]
-    paths: ['src.html', 'build.py', 'android/**', '.github/workflows/apk.yml']
+    paths: ['src.html', 'build.py', 'ocr/**', 'android/**', '.github/workflows/apk.yml']
   workflow_dispatch:
 permissions:
   contents: write

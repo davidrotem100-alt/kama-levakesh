@@ -20,3 +20,6 @@ if True:
     app = src.replace("<!--PWA-->", "", 1).replace("/*PRICE_URL*/", json.dumps(url), 1).replace("/*PRICES*/", safe(prices), 1)
     open(os.path.join(assets, "index.html"), "w", encoding="utf-8").write(app)
 print("built", len(web) // 1024, "KB")
+# offline text recognition (Hebrew), copied next to the Android page
+import shutil
+shutil.copytree(os.path.join(here, "ocr"), os.path.join(assets, "ocr"), dirs_exist_ok=True)

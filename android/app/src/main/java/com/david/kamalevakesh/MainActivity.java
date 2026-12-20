@@ -8,16 +8,24 @@ import android.os.Bundle;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
+import java.io.File;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import org.json.JSONObject;
 
 public class MainActivity extends Activity {
-    private static final int PICK = 1, SAVE = 2;
+    private static final int PICK = 1, SAVE = 2, CAMERA = 3;
+    /* the page is served from the app's own files under this https address, so the
+       offline text reader (web workers and wasm) works as on a normal website */
+    static final String HOST = "appassets.androidplatform.net";
+    private Uri cameraUri;
     private WebView web;
     private ValueCallback<Uri[]> pickCallback;
     private byte[] pending;
@@ -34,21 +42,56 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "Android");
         web.setWebViewClient(new WebViewClient() {
             @Override public void onPageFinished(WebView v, String url) { loaded = true; deliverShared(); }
+            @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+                Uri u = r.getUrl();
+                if (!HOST.equals(u.getHost())) return null;
+                String path = u.getPath() == null || u.getPath().equals("/") ? "index.html" : u.getPath().substring(1);
+                try {
+                    InputStream in = getAssets().open(path);
+                    WebResourceResponse resp = new WebResourceResponse(mime(path), mime(path).startsWith("text") ? "utf-8" : null, in);
+                    java.util.Map<String, String> h = new java.util.HashMap<>();
+                    h.put("Access-Control-Allow-Origin", "*");
+                    resp.setResponseHeaders(h);
+                    return resp;
+                } catch (Exception e) {
+                    return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", new java.util.HashMap<>(), new java.io.ByteArrayInputStream(new byte[0]));
+                }
+            }
         });
         web.setWebChromeClient(new WebChromeClient() {
             @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (pickCallback != null) pickCallback.onReceiveValue(null);
                 pickCallback = cb;
-                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-                i.addCategory(Intent.CATEGORY_OPENABLE);
-                i.setType("*/*");
-                i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"text/plain", "application/pdf", "application/json", "application/octet-stream"});
-                try { startActivityForResult(i, PICK); }
-                catch (Exception e) { pickCallback = null; return false; }
+                boolean images = false;
+                for (String t : p.getAcceptTypes()) if (t != null && t.startsWith("image")) images = true;
+                try {
+                    if (images && p.isCaptureEnabled()) {
+                        /* take a photo with the camera app; it writes the full-size picture to our cache */
+                        File dir = new File(getCacheDir(), "cam");
+                        dir.mkdirs();
+                        File[] old = dir.listFiles();
+                        if (old != null) for (File f : old) f.delete();
+                        cameraUri = Uri.parse("content://" + CamProvider.AUTH + "/photo-" + System.currentTimeMillis() + ".jpg");
+                        Intent i = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
+                        i.putExtra(android.provider.MediaStore.EXTRA_OUTPUT, cameraUri);
+                        i.setClipData(ClipData.newRawUri("", cameraUri));
+                        i.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        startActivityForResult(i, CAMERA);
+                    } else {
+                        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                        i.addCategory(Intent.CATEGORY_OPENABLE);
+                        if (images) i.setType("image/*");
+                        else {
+                            i.setType("*/*");
+                            i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"text/plain", "application/pdf", "application/json", "application/octet-stream", "image/*"});
+                        }
+                        startActivityForResult(i, PICK);
+                    }
+                } catch (Exception e) { pickCallback = null; toast("לא נמצאה אפליקציה מתאימה"); return false; }
                 return true;
             }
         });
-        web.loadUrl("file:///android_asset/index.html");
+        web.loadUrl("https://" + HOST + "/index.html");
         setContentView(web);
         takeShared(getIntent());
     }
@@ -70,6 +113,15 @@ public class MainActivity extends Activity {
         String t = sharedText;
         sharedText = null;
         web.evaluateJavascript("window.sharedText&&window.sharedText(" + JSONObject.quote(t) + ")", null);
+    }
+
+    static String mime(String p) {
+        if (p.endsWith(".html")) return "text/html";
+        if (p.endsWith(".js")) return "text/javascript";
+        if (p.endsWith(".json")) return "application/json";
+        if (p.endsWith(".wasm")) return "application/wasm";
+        if (p.endsWith(".png")) return "image/png";
+        return "application/octet-stream";
     }
 
     private void toast(String t) { Toast.makeText(this, t, Toast.LENGTH_LONG).show(); }
@@ -104,6 +156,11 @@ public class MainActivity extends Activity {
                     for (int k = 0; k < out.length; k++) out[k] = c.getItemAt(k).getUri();
                 } else if (data.getData() != null) out = new Uri[]{data.getData()};
             }
+            if (pickCallback != null) pickCallback.onReceiveValue(out);
+            pickCallback = null;
+        } else if (req == CAMERA) {
+            Uri[] out = null;
+            if (res == RESULT_OK && cameraUri != null && CamProvider.file(this, cameraUri).length() > 0) out = new Uri[]{cameraUri};
             if (pickCallback != null) pickCallback.onReceiveValue(out);
             pickCallback = null;
         } else if (req == SAVE) {
