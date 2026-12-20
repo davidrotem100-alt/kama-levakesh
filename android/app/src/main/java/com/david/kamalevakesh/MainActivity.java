@@ -133,6 +133,31 @@ public class MainActivity extends Activity {
             i.putExtra(Intent.EXTRA_TEXT, text);
             runOnUiThread(() -> startActivity(Intent.createChooser(i, "שיתוף")));
         }
+        @JavascriptInterface public void copy(String text) {
+            runOnUiThread(() -> {
+                android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("text", text));
+            });
+        }
+        /** Shares a photo (JPEG as base64) together with a request text, for example to the Claude app. */
+        @JavascriptInterface public void shareImage(String b64, String text) {
+            try {
+                File dir = new File(getCacheDir(), "cam");
+                dir.mkdirs();
+                String name = "share-" + System.currentTimeMillis() + ".jpg";
+                try (OutputStream o = new java.io.FileOutputStream(new File(dir, name))) {
+                    o.write(android.util.Base64.decode(b64, android.util.Base64.DEFAULT));
+                }
+                Uri u = Uri.parse("content://" + CamProvider.AUTH + "/" + name);
+                Intent i = new Intent(Intent.ACTION_SEND);
+                i.setType("image/jpeg");
+                i.putExtra(Intent.EXTRA_STREAM, u);
+                i.putExtra(Intent.EXTRA_TEXT, text);
+                i.setClipData(ClipData.newRawUri("", u));
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                runOnUiThread(() -> startActivity(Intent.createChooser(i, "שליחה ל-Claude")));
+            } catch (Exception e) { runOnUiThread(() -> toast("לא הצלחתי לשתף את התמונה")); }
+        }
         @JavascriptInterface public void saveFile(String name, String text) {
             pending = text.getBytes(StandardCharsets.UTF_8);
             runOnUiThread(() -> {

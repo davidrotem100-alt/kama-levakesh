@@ -276,6 +276,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 </g>
 </symbol>
 
+  <symbol id="i-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></symbol>
 </svg>
 
@@ -337,7 +338,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         <button class="btn p" id="rParse"><svg width="20" height="20"><use href="#i-magic"/></svg>זיהוי מצרכים</button>
         <label class="btn s file"><svg width="20" height="20"><use href="#i-file"/></svg>קובץ או תמונה<input type="file" id="rFile" accept=".txt,.pdf,text/plain,application/pdf,image/*"></label>
       </div>
-      <p class="note" id="ocrNote" hidden>הטקסט נקרא מהתמונה. כדאי לעבור עליו ולתקן מה שלא נקרא נכון, ואז ללחוץ שוב על "זיהוי מצרכים".</p>
+      <div class="note" id="ocrNote" hidden>הטקסט נקרא מהתמונה. כדאי לעבור עליו ולתקן מה שלא נקרא נכון, ואז ללחוץ שוב על "זיהוי מצרכים".
+        <div class="btns"><button class="btn s" id="ocrClaude"><svg width="18" height="18"><use href="#i-spark"/></svg>לא נקרא טוב? קריאה בעזרת Claude</button></div></div>
       <p class="hint">אפשר גם לשתף מתכון ישר מוואטסאפ או מהדפדפן לאפליקציה (שיתוף ← "כמה לבקש?").</p>
     </div>
 
@@ -491,9 +493,20 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <label class="opt"><span class="ic"><svg width="26" height="26"><use href="#i-cam"/></svg></span><b>סריקה במצלמה</b><small>מצלמים דף מתכון, מודפס או מספר</small><input type="file" id="upCam" accept="image/*" capture="environment"></label>
     <label class="opt"><span class="ic"><svg width="26" height="26"><use href="#i-img"/></svg></span><b>תמונה מהגלריה</b><small>צילום מסך או תמונה של מתכון</small><input type="file" id="upImg" accept="image/*"></label>
     <label class="opt"><span class="ic"><svg width="26" height="26"><use href="#i-file"/></svg></span><b>קובץ</b><small>PDF או קובץ טקסט</small><input type="file" id="upFile" accept=".txt,.pdf,text/plain,application/pdf"></label>
+    <label class="opt"><span class="ic" style="background:#d97757;color:#fff"><svg width="26" height="26"><use href="#i-spark"/></svg></span><b>כתב יד? קריאה בעזרת Claude</b><small>שולחים תמונה לאפליקציית Claude, והיא מחזירה את המתכון כטקסט</small><input type="file" id="upClaude" accept="image/*"></label>
     <button class="opt" id="upType"><span class="ic"><svg width="26" height="26"><use href="#i-pen"/></svg></span><b>הקלדה או הדבקה</b><small>מקלידים, או מדביקים מוואטסאפ ומאתרים</small></button>
   </div>
   <div class="btns"><button class="btn s" id="upClose">ביטול</button></div>
+</dialog>
+<dialog id="dlgClaude">
+  <h3>קריאה בעזרת Claude</h3>
+  <ol style="margin:0;padding-inline-start:22px;line-height:1.6">
+    <li>לוחצים "שליחה ל-Claude" ובוחרים באפליקציית <b>Claude</b> ברשימת השיתוף.</li>
+    <li>התמונה והבקשה מגיעות לשיחה. אם הבקשה לא מופיעה, מדביקים אותה (היא כבר הועתקה).</li>
+    <li>כש-Claude עונה: לחיצה ארוכה על התשובה ← <b>שיתוף</b> ← <b>כמה לבקש?</b><br>או מעתיקים, חוזרים לכאן, ובוחרים "הקלדה או הדבקה".</li>
+  </ol>
+  <p class="hint">נכלל במנוי הרגיל של Claude.</p>
+  <div class="btns"><button class="btn p" id="cSend" style="white-space:nowrap;flex:2 1 auto"><svg width="18" height="18"><use href="#i-spark"/></svg>שליחה ל-Claude</button><button class="btn s" id="cClose">ביטול</button></div>
 </dialog>
 <div class="busy" id="busy" hidden><div><svg class="mom" viewBox="0 0 160 210" aria-hidden="true"><use href="#c-girl"/></svg><b id="busyT">רגע, אנחנו קוראות את המתכון…</b><p>זה קורה בטלפון, בלי אינטרנט.</p><div class="pbar"><i id="busyP"></i></div></div></div>
 <div class="toast" id="toast" role="status"></div>
@@ -911,7 +924,7 @@ async function importFile(f){
   const img=isImage(f);
   try{
     let text;
-    if(img){busy(true,'רגע, אנחנו קוראות את המתכון…',.02);text=await ocrImage(f,p=>busy(true,null,p))}
+    if(img){lastImg=f;busy(true,'רגע, אנחנו קוראות את המתכון…',.02);text=await ocrImage(f,p=>busy(true,null,p))}
     else text=await fileText(f);
     busy(false);
     if(!text.trim()){toast(img?'לא הצלחתי לקרוא טקסט בתמונה. נסו צילום ישר ומואר יותר.':'לא נמצא טקסט בקובץ');return}
@@ -931,6 +944,25 @@ $('upType').addEventListener('click',()=>{$('dlgUp').close();cur=newRecipe();loc
    Tesseract reads the Hebrew; numbers are then re-read one by one with the English
    model, because the Hebrew model drops digits from numbers such as "200". */
 let ocrW=null,ocrProg=null;
+
+/* ---- handwriting: ask the Claude app to type the recipe out ---- */
+const CLAUDE_READ='זה צילום של מתכון. תכתוב לי אותו כטקסט, בדיוק כמו שכתוב בו, בלי הסברים: בשורה הראשונה שם המתכון, אחר כך שורה "מצרכים:" ומתחתיה כל מצרך בשורה נפרדת עם הכמות והיחידה (למשל "2 כוסות קמח"), ואחר כך "אופן ההכנה:" וההוראות. אם יש מילה שלא ברורה, תכתוב את הניחוש הכי סביר ותסמן אותה ב-(?).';
+let claudeImg=null,lastImg=null;
+function askClaude(f){if(!f)return;claudeImg=f;$('dlgClaude').showModal()}
+$('cClose').addEventListener('click',()=>$('dlgClaude').close());
+$('cSend').addEventListener('click',async()=>{
+  const f=claudeImg;$('dlgClaude').close();if(!f)return;
+  try{
+    const c=await imageCanvas(f,true),data=c.toDataURL('image/jpeg',.85);
+    if(window.Android&&Android.shareImage){Android.copy&&Android.copy(CLAUDE_READ);Android.shareImage(data.split(',')[1],CLAUDE_READ);return}
+    navigator.clipboard?.writeText(CLAUDE_READ).catch(()=>{});
+    const file=new File([await (await fetch(data)).blob()],'מתכון.jpg',{type:'image/jpeg'});
+    if(navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file],text:CLAUDE_READ});
+    else{const a=document.createElement('a');a.href=data;a.download='מתכון.jpg';document.body.append(a);a.click();a.remove();toast('התמונה נשמרה והבקשה הועתקה. מצרפים אותן בשיחה עם Claude.')}
+  }catch(e){if(e&&e.name!=='AbortError')toast('לא הצלחתי לשלוח את התמונה')}
+});
+$('upClaude').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';$('dlgUp').close();askClaude(f)});
+$('ocrClaude').addEventListener('click',()=>askClaude(lastImg));
 const ocrBase=()=>new URL('ocr/',location.href).href;
 const loadScript=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.append(s)});
 const simd=()=>{try{return WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11]))}catch(e){return false}};
@@ -944,13 +976,13 @@ async function ocrWorkers(){
   await eng.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'0123456789./-½¼¾'});
   return ocrW={heb,eng};
 }
-async function imageCanvas(f){
+async function imageCanvas(f,color){
   const url=URL.createObjectURL(f);
   try{
     const img=new Image();img.src=url;await img.decode();
     const m=Math.max(img.naturalWidth,img.naturalHeight),k=Math.min(2400/m,Math.max(1,1600/m));
     const c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
-    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.filter='grayscale(1) contrast(1.3)';x.drawImage(img,0,0,c.width,c.height);
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);if(!color)x.filter='grayscale(1) contrast(1.3)';x.drawImage(img,0,0,c.width,c.height);
     return c;
   }finally{URL.revokeObjectURL(url)}
 }
