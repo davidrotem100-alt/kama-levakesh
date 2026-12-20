@@ -450,6 +450,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       <div id="gOff">
         <p>המתכונים, האירועים וההגדרות יישמרו בגוגל דרייב שלך, בתיקייה נסתרת של האפליקציה, ויסונכרנו בין טלפונים.</p>
         <button class="btn p w" id="gIn">התחברות עם גוגל</button>
+        <p class="hint" id="gErr" style="direction:ltr;text-align:left;word-break:break-all"></p>
       </div>
       <div id="gOnBox" hidden>
         <p id="gWho"></p>
@@ -1187,7 +1188,7 @@ $('askClaudeE').addEventListener('click',()=>{
 
 /* ================= bug reports, by email =================
    The address comes from the BUG_EMAIL setting at build time (see README). */
-const APP_VER='4.0',BUG_SUBJ='דיווח תקלה – כמה לבקש?';
+const APP_VER='4.1',BUG_SUBJ='דיווח תקלה – כמה לבקש?';
 const errs=store.get('errlog',[]);
 const logErr=m=>{errs.push(new Date().toISOString().slice(0,16)+' #'+location.hash.slice(1)+' '+String(m).slice(0,180));errs.splice(0,errs.length-10);store.set('errlog',errs)};
 addEventListener('error',e=>logErr(e.message+(e.filename?' @'+e.filename.split('/').pop()+':'+e.lineno:'')));
@@ -1302,7 +1303,7 @@ function gUI(msg){
 }
 $('gIn').addEventListener('click',async()=>{
   G.err='';const t=await getToken(true);
-  if(!t){toast(/10|DEVELOPER/i.test(G.err)?'הכניסה עוד לא מוגדרת ב-Google Cloud':'ההתחברות לא הושלמה');logErr('google: '+G.err);return}
+  if(!t){toast(/10|DEVELOPER/i.test(G.err)?'הכניסה עוד לא מוגדרת ב-Google Cloud':'ההתחברות לא הושלמה');logErr('google: '+G.err);$('gErr').textContent='פרטי התקלה: '+(G.err||'אין פרטים');return}
   try{const u=await (await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+t}})).json();G.email=u.email||''}catch(e){}
   G.on=true;store.set('gOn',true);store.set('gEmail',G.email);gUI();await syncNow(true);
 });

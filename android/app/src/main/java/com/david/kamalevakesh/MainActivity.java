@@ -277,7 +277,7 @@ public class MainActivity extends Activity {
                 AuthorizationResult r = Identity.getAuthorizationClient(this).getAuthorizationResultFromIntent(data);
                 sendToken(r.getAccessToken(), null);
             } catch (ApiException e) { sendToken(null, e.getStatusCode() + ": " + e.getMessage()); }
-            catch (Exception e) { sendToken(null, "cancelled"); }
+            catch (Exception e) { sendToken(null, "cancelled (" + res + ")" + (data == null ? " no-data" : "")); }
         } else if (req == CAMERA) {
             Uri[] out = null;
             if (res == RESULT_OK && cameraUri != null && CamProvider.file(this, cameraUri).length() > 0) out = new Uri[]{cameraUri};
