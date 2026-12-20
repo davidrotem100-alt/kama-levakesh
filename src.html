@@ -276,6 +276,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
   <symbol id="i-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/></symbol>
   <symbol id="i-bug" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="13" rx="5"/><path d="M9 7a3 3 0 0 1 6 0M3 13h4M17 13h4M4 7l3 2M20 7l-3 2M4 19l3-2M20 19l-3-2M12 11v9"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a5 5 0 1 1 .9-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 8z"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></symbol>
 </svg>
 
@@ -444,6 +445,19 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <section class="view" id="v-settings" hidden>
   <div class="top"><div class="wrap"><button class="icb back" aria-label="חזרה"><svg width="22" height="22"><use href="#i-back"/></svg></button><h2>הגדרות וגיבוי</h2></div></div>
   <div class="wrap">
+    <div class="step" id="gStep">
+      <h3><svg width="22" height="22"><use href="#i-cloud"/></svg>חשבון גוגל</h3>
+      <div id="gOff">
+        <p>המתכונים, האירועים וההגדרות יישמרו בגוגל דרייב שלך, בתיקייה נסתרת של האפליקציה, ויסונכרנו בין טלפונים.</p>
+        <button class="btn p w" id="gIn">התחברות עם גוגל</button>
+      </div>
+      <div id="gOnBox" hidden>
+        <p id="gWho"></p>
+        <p class="hint" id="gStat"></p>
+        <div class="btns"><button class="btn s" id="gSync">סנכרון עכשיו</button><button class="btn s" id="gOut">התנתקות</button></div>
+      </div>
+      <p class="hint" id="gWeb" hidden>כניסה עם גוגל זמינה באפליקציה לאנדרואיד.</p>
+    </div>
     <div class="step">
       <h3>שכר ורווח</h3>
       <p>חלים על כל המתכונים ועל כל ההצעות לאירועים.</p>
@@ -729,7 +743,8 @@ let recipes=store.get('recipes',[]);
 let MAP=store.get('map',{}); /* core ingredient name -> chosen product */
 let events=store.get('events',[]);
 let cur=null,ev=null;
-const saveAll=()=>{store.set('recipes',recipes);store.set('map',MAP);store.set('events',events)};
+const saveAll=()=>{store.set('recipes',recipes);store.set('map',MAP);store.set('events',events);store.set('tomb',TOMB);schedSync()};
+let TOMB=store.get('tomb',{}); /* deleted ids -> time, so a deletion also reaches the other phones */
 let svT=0;
 function touch(){
   if(!cur)return;cur.updated=Date.now();
@@ -886,7 +901,7 @@ $('rParse').addEventListener('click',()=>{
   renderRows();touch();$('sIng').scrollIntoView({behavior:'smooth',block:'start'});
   toast(`נמצאו ${rows.length} מצרכים`);
 });
-$('rDelete').addEventListener('click',()=>{if(!confirm('למחוק את המתכון?'))return;recipes=recipes.filter(x=>x!==cur);saveAll();cur=null;history.back()});
+$('rDelete').addEventListener('click',()=>{if(!confirm('למחוק את המתכון?'))return;TOMB[cur.id]=Date.now();recipes=recipes.filter(x=>x!==cur);saveAll();cur=null;history.back()});
 /* load from a file */
 let pdfReady=null;
 const pdfjs=()=>pdfReady||(pdfReady=new Promise(res=>{const s=document.createElement('script');s.textContent=$('pdfjsMain').textContent;document.head.append(s);pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([$('pdfjsWorker').textContent],{type:'text/javascript'}));res(pdfjsLib)}));
@@ -1131,7 +1146,7 @@ $('eItems').addEventListener('input',e=>{if(e.target.dataset.k!=='portions')retu
 $('eItems').addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(!d)return;const it=evCalc(ev).lines[+d.dataset.del].it;ev.items=ev.items.filter(x=>x!==it);evTouch();evRender()});
 $('eAdd').addEventListener('change',e=>{const id=e.target.value;if(!id)return;const r=recipes.find(x=>x.id===id);ev.items.push({rid:id,portions:num(r.yield)||10});evTouch();evRender()});
 for(const k of XK)$('x_'+k).addEventListener('input',e=>{ev.add=ev.add||{};ev.add[k]=e.target.value;evTouch();evRender()});
-$('eDelete').addEventListener('click',()=>{if(!confirm('למחוק את ההצעה?'))return;events=events.filter(x=>x!==ev);saveAll();ev=null;history.back()});
+$('eDelete').addEventListener('click',()=>{if(!confirm('למחוק את ההצעה?'))return;TOMB[ev.id]=Date.now();events=events.filter(x=>x!==ev);saveAll();ev=null;history.back()});
 /* quote for the customer */
 $('eShare').addEventListener('click',()=>{
   const e=ev,c=evCalc(e),L=[`הצעת מחיר${e.name?' – '+e.name:''}`];
@@ -1172,7 +1187,7 @@ $('askClaudeE').addEventListener('click',()=>{
 
 /* ================= bug reports, by email =================
    The address comes from the BUG_EMAIL setting at build time (see README). */
-const APP_VER='3.2',BUG_SUBJ='דיווח תקלה – כמה לבקש?';
+const APP_VER='4.0',BUG_SUBJ='דיווח תקלה – כמה לבקש?';
 const errs=store.get('errlog',[]);
 const logErr=m=>{errs.push(new Date().toISOString().slice(0,16)+' #'+location.hash.slice(1)+' '+String(m).slice(0,180));errs.splice(0,errs.length-10);store.set('errlog',errs)};
 addEventListener('error',e=>logErr(e.message+(e.filename?' @'+e.filename.split('/').pop()+':'+e.lineno:'')));
@@ -1191,11 +1206,11 @@ $('bugSend').addEventListener('click',()=>{
 
 /* settings */
 $('dAi').innerHTML=Object.entries(AI).map(([k,[n]])=>`<option value="${k}">${k==='ask'?'לבחור בכל פעם':n}</option>`).join('');
-$('dAi').addEventListener('change',e=>{S.ai=e.target.value;store.set('settings',S);aiApply()});
-function fillSettings(){$('dAi').value=S.ai;$('dAuto').value=String(num(S.auto));autoInfo();$('dRate').value=S.rate;$('dProfit').value=S.profit;$('dExtras').value=S.extras;$('dRound').value=S.round}
-[['dRate','rate'],['dProfit','profit'],['dExtras','extras'],['dRound','round']].forEach(([id,k])=>$(id).addEventListener('input',e=>{S[k]=num(e.target.value);store.set('settings',S)}));
+$('dAi').addEventListener('change',e=>{S.ai=e.target.value;S._t=Date.now();store.set('settings',S);aiApply();schedSync()});
+function fillSettings(){gUI();$('dAi').value=S.ai;$('dAuto').value=String(num(S.auto));autoInfo();$('dRate').value=S.rate;$('dProfit').value=S.profit;$('dExtras').value=S.extras;$('dRound').value=S.round}
+[['dRate','rate'],['dProfit','profit'],['dExtras','extras'],['dRound','round']].forEach(([id,k])=>$(id).addEventListener('input',e=>{S[k]=num(e.target.value);S._t=Date.now();store.set('settings',S);schedSync()}));
 $('refresh').addEventListener('click',()=>refreshPrices(true));
-const backupData=()=>JSON.stringify({app:'kama-levakesh',v:1,saved:new Date().toISOString(),settings:S,recipes,map:MAP,events});
+const backupData=()=>JSON.stringify({app:'kama-levakesh',v:1,saved:new Date().toISOString(),settings:S,recipes,map:MAP,events,tomb:TOMB});
 /* automatic backup: when the app opens (or comes back) and a backup is due, a file is
    saved to the phone's Downloads folder (KamaLevakesh). It stays there even if the app is removed. */
 function autoInfo(){
@@ -1209,8 +1224,95 @@ function autoBackup(force){
   if(!recipes.length&&!events.length)return;
   const d=new Date(),name=`גיבוי אוטומטי ${d.toISOString().slice(0,10)} ${String(d.getHours()).padStart(2,'0')}-${String(d.getMinutes()).padStart(2,'0')}.json`;
   if(Android.autoBackup(name,backupData())){store.set('lastAuto',Date.now());if(force)toast('הגיבוי נשמר בתיקיית ההורדות');}
+  if(G.on)driveSnapshot().catch(e=>logErr('snapshot: '+e.message));
   autoInfo();
 }
+
+/* ================= Google account: sync through the user's own Google Drive =================
+   Android signs in with Google (drive.appdata scope: a hidden folder only this app can see).
+   Everything is one file, kama-levakesh.json; dated copies are kept as backups. */
+const G={token:null,exp:0,on:store.get('gOn',false),email:store.get('gEmail',''),fileId:store.get('gFile',''),last:store.get('gLast',0),busy:false,err:''};
+const DFILE='kama-levakesh.json',DAPI='https://www.googleapis.com/drive/v3/files',DUP='https://www.googleapis.com/upload/drive/v3/files';
+let tokP=null,tokRes=null;
+window.onGoogleToken=(t,err)=>{if(t){G.token=t;G.exp=Date.now()+50*60e3}else G.err=err||'';const r=tokRes;tokRes=null;if(r)r(t||null)};
+function getToken(interactive){
+  if(G.token&&Date.now()<G.exp)return Promise.resolve(G.token);
+  if(!window.Android||!Android.googleToken)return Promise.resolve(null);
+  if(tokP)return tokP;
+  tokP=new Promise(res=>{tokRes=res;Android.googleToken(!!interactive)}).finally(()=>{tokP=null});
+  return tokP;
+}
+async function drive(url,opt={},again){
+  const t=await getToken(false);if(!t)throw new Error('auth');
+  const r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+t}});
+  if(r.status===401&&!again){G.token=null;return drive(url,opt,true)}
+  if(!r.ok)throw new Error('drive '+r.status);
+  return r;
+}
+const dq=q=>`${DAPI}?spaces=appDataFolder&q=${encodeURIComponent(q)}&fields=files(id,name,createdTime)&orderBy=createdTime%20desc&pageSize=100`;
+async function driveCreate(name,body){
+  const fd=new FormData();
+  fd.append('metadata',new Blob([JSON.stringify({name,parents:['appDataFolder']})],{type:'application/json'}));
+  fd.append('file',new Blob([body],{type:'application/json'}));
+  return (await (await drive(DUP+'?uploadType=multipart&fields=id',{method:'POST',body:fd})).json()).id;
+}
+/* newest version of each recipe/event wins; deletions win over older versions */
+function mergeIn(d){
+  const tomb={...(d.tomb||{})};for(const [k,v] of Object.entries(TOMB))tomb[k]=Math.max(v,tomb[k]||0);
+  const keep=x=>(x===cur||x===ev)?x:null;
+  const merge=(loc,rem)=>{const m=new Map();
+    for(const x of rem||[])m.set(x.id,x);
+    for(const x of loc){const o=m.get(x.id);if(!o||keep(x)||(x.updated||0)>=(o.updated||0))m.set(x.id,x)}
+    return [...m.values()].filter(x=>keep(x)||!(tomb[x.id]&&tomb[x.id]>=(x.updated||0))).sort((a,b)=>(b.updated||0)-(a.updated||0))};
+  recipes=merge(recipes,d.recipes);events=merge(events,d.events);
+  MAP={...(d.map||{}),...MAP};TOMB=tomb;
+  if(d.settings&&(d.settings._t||0)>(S._t||0)){Object.assign(S,d.settings);store.set('settings',S);aiApply()}
+  store.set('recipes',recipes);store.set('map',MAP);store.set('events',events);store.set('tomb',TOMB);
+  const h=location.hash.slice(1);if(!h)renderHome();else if(h==='book')renderList();else if(h==='events')renderEvents();else if(h==='settings')fillSettings();
+}
+async function syncNow(manual){
+  if(!G.on||G.busy)return;G.busy=true;gUI('מסנכרן…');
+  try{
+    let id=G.fileId;
+    if(!id){const f=(await (await drive(dq(`name='${DFILE}'`))).json()).files||[];id=f[0]?.id||''}
+    if(id){
+      try{mergeIn(await (await drive(`${DAPI}/${id}?alt=media`)).json())}
+      catch(e){if(/404/.test(e.message))id='';else throw e}
+    }
+    const body=backupData();
+    if(id)await drive(`${DUP}/${id}?uploadType=media`,{method:'PATCH',headers:{'Content-Type':'application/json'},body});
+    else id=await driveCreate(DFILE,body);
+    G.fileId=id;store.set('gFile',id);G.last=Date.now();store.set('gLast',G.last);G.err='';
+    if(manual)toast('הכול מסונכרן');
+  }catch(e){G.err=e.message==='auth'?'צריך להתחבר שוב':'הסנכרון נכשל. ננסה שוב בפעם הבאה.';logErr('sync: '+e.message);if(manual)toast(G.err)}
+  G.busy=false;gUI();
+}
+let syT=0;
+function schedSync(){if(!G.on)return;clearTimeout(syT);syT=setTimeout(()=>syncNow(false),8000)}
+async function driveSnapshot(){
+  const d=new Date().toISOString().slice(0,10);await driveCreate(`backup-${d}.json`,backupData());
+  const old=((await (await drive(dq(`name contains 'backup-'`))).json()).files||[]).slice(10);
+  for(const f of old)await drive(`${DAPI}/${f.id}`,{method:'DELETE'}).catch(()=>{});
+}
+function gUI(msg){
+  const and=!!(window.Android&&Android.googleToken);
+  $('gWeb').hidden=and;$('gOff').hidden=!and||G.on;$('gOnBox').hidden=!and||!G.on;
+  $('gWho').textContent='מחובר'+(G.email?': '+G.email:'');
+  $('gStat').textContent=msg||G.err||(G.last?`סונכרן לאחרונה: ${new Date(G.last).toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'})}`:'');
+}
+$('gIn').addEventListener('click',async()=>{
+  G.err='';const t=await getToken(true);
+  if(!t){toast(/10|DEVELOPER/i.test(G.err)?'הכניסה עוד לא מוגדרת ב-Google Cloud':'ההתחברות לא הושלמה');logErr('google: '+G.err);return}
+  try{const u=await (await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+t}})).json();G.email=u.email||''}catch(e){}
+  G.on=true;store.set('gOn',true);store.set('gEmail',G.email);gUI();await syncNow(true);
+});
+$('gSync').addEventListener('click',()=>syncNow(true));
+$('gOut').addEventListener('click',()=>{
+  if(!confirm('להתנתק? המתכונים נשארים בטלפון, והעותק בדרייב נשאר בחשבון שלך.'))return;
+  if(G.token)fetch('https://oauth2.googleapis.com/revoke?token='+encodeURIComponent(G.token),{method:'POST',mode:'no-cors'}).catch(()=>{});
+  Object.assign(G,{token:null,exp:0,on:false,email:'',fileId:'',err:''});['gOn','gEmail','gFile'].forEach(k=>store.set(k,k==='gOn'?false:''));gUI();
+});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&G.on&&Date.now()-G.last>2*60e3)syncNow(false)});
 $('dAuto').addEventListener('change',e=>{S.auto=num(e.target.value);store.set('settings',S);autoBackup(false);autoInfo()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoBackup(false)});
 $('bkShare').addEventListener('click',()=>{
@@ -1229,7 +1331,7 @@ $('bkFile').addEventListener('change',async e=>{
   }catch(err){toast('זה לא קובץ גיבוי של האפליקציה')}
 });
 
-aiApply();loadPrices();route();setTimeout(()=>autoBackup(false),1500);
+aiApply();loadPrices();route();setTimeout(()=>{autoBackup(false);if(G.on)syncNow(false)},1500);
 freshPrices();
 if(!window.Android&&'serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }

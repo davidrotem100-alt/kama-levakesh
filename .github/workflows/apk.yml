@@ -40,9 +40,16 @@ jobs:
             gradle -p android assembleDebug --no-daemon
             cp android/app/build/outputs/apk/debug/app-debug.apk kama-levakesh.apk
           fi
+      - name: Show the signing key's fingerprint (Google Cloud needs the SHA-1)
+        run: |
+          AS=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)apksigner
+          $AS verify --print-certs kama-levakesh.apk | grep -E "SHA-1|SHA-256" | tee fingerprint.txt
       - name: Publish the APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete apk -y --cleanup-tag || true
-          gh release create apk kama-levakesh.apk --title "כמה לבקש? - קובץ התקנה לאנדרואיד" --notes "להורדה בטלפון: kama-levakesh.apk" --latest
+          gh release create apk kama-levakesh.apk --title "כמה לבקש? - קובץ התקנה לאנדרואיד" --notes "להורדה בטלפון: kama-levakesh.apk
+
+טביעת האצבע של מפתח החתימה (בשביל Google Cloud):
+$(cat fingerprint.txt)" --latest

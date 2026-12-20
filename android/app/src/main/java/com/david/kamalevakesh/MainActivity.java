@@ -19,9 +19,14 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import org.json.JSONObject;
+import com.google.android.gms.auth.api.identity.AuthorizationRequest;
+import com.google.android.gms.auth.api.identity.AuthorizationResult;
+import com.google.android.gms.auth.api.identity.Identity;
+import com.google.android.gms.common.api.ApiException;
+import com.google.android.gms.common.api.Scope;
 
 public class MainActivity extends Activity {
-    private static final int PICK = 1, SAVE = 2, CAMERA = 3;
+    private static final int PICK = 1, SAVE = 2, CAMERA = 3, GOOGLE = 4;
     /* the page is served from the app's own files under this https address, so the
        offline text reader (web workers and wasm) works as on a normal website */
     static final String HOST = "appassets.androidplatform.net";
@@ -115,6 +120,27 @@ public class MainActivity extends Activity {
         web.evaluateJavascript("window.sharedText&&window.sharedText(" + JSONObject.quote(t) + ")", null);
     }
 
+    /* ---- Google sign-in: an access token for the app's hidden Drive folder ---- */
+    private void googleToken(boolean interactive) {
+        AuthorizationRequest req = AuthorizationRequest.builder().setRequestedScopes(java.util.Arrays.asList(
+            new Scope("https://www.googleapis.com/auth/drive.appdata"),
+            new Scope("https://www.googleapis.com/auth/userinfo.email"))).build();
+        Identity.getAuthorizationClient(this).authorize(req)
+            .addOnSuccessListener(r -> {
+                if (r.hasResolution()) {
+                    if (!interactive || r.getPendingIntent() == null) { sendToken(null, "needs_sign_in"); return; }
+                    try { startIntentSenderForResult(r.getPendingIntent().getIntentSender(), GOOGLE, null, 0, 0, 0); }
+                    catch (Exception e) { sendToken(null, "ui: " + e.getMessage()); }
+                } else sendToken(r.getAccessToken(), null);
+            })
+            .addOnFailureListener(e -> sendToken(null, (e instanceof ApiException ? ((ApiException) e).getStatusCode() + ": " : "") + e.getMessage()));
+    }
+
+    private void sendToken(String token, String err) {
+        web.evaluateJavascript("window.onGoogleToken&&onGoogleToken(" + JSONObject.quote(token == null ? "" : token) + ","
+            + JSONObject.quote(err == null ? "" : err) + ")", null);
+    }
+
     static String mime(String p) {
         if (p.endsWith(".html")) return "text/html";
         if (p.endsWith(".js")) return "text/javascript";
@@ -142,6 +168,7 @@ public class MainActivity extends Activity {
             i.putExtra(Intent.EXTRA_TEXT, text);
             runOnUiThread(() -> startActivity(Intent.createChooser(i, "שיתוף")));
         }
+        @JavascriptInterface public void googleToken(boolean interactive) { runOnUiThread(() -> MainActivity.this.googleToken(interactive)); }
         /** Opens a mailto: or web address in the right app (mail app, browser). */
         @JavascriptInterface public void openUrl(String url) {
             Uri u = Uri.parse(url);
@@ -245,6 +272,12 @@ public class MainActivity extends Activity {
             }
             if (pickCallback != null) pickCallback.onReceiveValue(out);
             pickCallback = null;
+        } else if (req == GOOGLE) {
+            try {
+                AuthorizationResult r = Identity.getAuthorizationClient(this).getAuthorizationResultFromIntent(data);
+                sendToken(r.getAccessToken(), null);
+            } catch (ApiException e) { sendToken(null, e.getStatusCode() + ": " + e.getMessage()); }
+            catch (Exception e) { sendToken(null, "cancelled"); }
         } else if (req == CAMERA) {
             Uri[] out = null;
             if (res == RESULT_OK && cameraUri != null && CamProvider.file(this, cameraUri).length() > 0) out = new Uri[]{cameraUri};

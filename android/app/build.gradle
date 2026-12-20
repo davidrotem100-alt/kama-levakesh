@@ -6,8 +6,8 @@ android {
         applicationId 'com.david.kamalevakesh'
         minSdk 24
         targetSdk 34
-        versionCode 5
-        versionName '3.2'
+        versionCode 6
+        versionName '4.0'
     }
     signingConfigs {
         release {
@@ -25,4 +25,8 @@ android {
     }
     buildTypes { release { minifyEnabled false; signingConfig signingConfigs.release } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+
+dependencies {
+    implementation 'com.google.android.gms:play-services-auth:21.2.0'
 }
