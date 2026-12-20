@@ -142,6 +142,14 @@ public class MainActivity extends Activity {
             i.putExtra(Intent.EXTRA_TEXT, text);
             runOnUiThread(() -> startActivity(Intent.createChooser(i, "שיתוף")));
         }
+        /** Opens a mailto: or web address in the right app (mail app, browser). */
+        @JavascriptInterface public void openUrl(String url) {
+            Uri u = Uri.parse(url);
+            Intent i = new Intent("mailto".equals(u.getScheme()) ? Intent.ACTION_SENDTO : Intent.ACTION_VIEW, u);
+            runOnUiThread(() -> {
+                try { startActivity(i); } catch (Exception e) { toast("לא נמצאה אפליקציה מתאימה"); }
+            });
+        }
         @JavascriptInterface public void copy(String text) {
             runOnUiThread(() -> {
                 android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);

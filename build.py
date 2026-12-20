@@ -6,6 +6,8 @@ here = os.path.dirname(os.path.abspath(__file__))
 rd = lambda n: open(os.path.join(here, n), encoding="utf-8").read()
 safe = lambda s: s.replace("</script", "<\\/script")
 src = rd("src.html")
+# where bug reports go: set as the BUG_EMAIL variable in the repository's Actions settings
+src = src.replace("/*BUG_TO*/", json.dumps(os.environ.get("BUG_EMAIL", "")), 1)
 for k, n in (("FONT_HE", "heebo-hebrew-wght-normal.woff2"), ("FONT_LA", "heebo-latin-wght-normal.woff2")):
     src = src.replace("/*%s*/" % k, base64.b64encode(open(os.path.join(here, "fonts", n), "rb").read()).decode(), 1)
 src = src.replace("/*PDFJS*/", safe(rd("pdfjs.min.js")), 1).replace("/*PDFJSW*/", safe(rd("pdfjs.worker.min.js")), 1)
