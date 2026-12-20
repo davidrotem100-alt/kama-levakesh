@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#b0124f">
+<meta name="theme-color" content="#ff3d7f">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="כמה לבקש?">
@@ -166,6 +166,59 @@ details{margin-top:12px}
 summary{cursor:pointer;font-weight:700;color:var(--acc);min-height:40px;display:flex;align-items:center}
 .toast{position:fixed;inset-inline:0;bottom:30px;margin:auto;width:max-content;max-width:90vw;padding:10px 18px;border-radius:999px;background:var(--ink);color:var(--bg);font-weight:600;z-index:20;opacity:0;transform:translateY(10px);transition:.2s;pointer-events:none}
 .toast.on{opacity:1;transform:none}
+
+/* ===== comic look ===== */
+:root{--acc:#ff3d7f;--edge:light-dark(#1d1a2f,#05040a);--bg:light-dark(#fff7e8,#151225);--surf:light-dark(#fff,#221d38);--surf2:light-dark(#fff0f5,#2c2647);
+  --ink:light-dark(#1d1a2f,#fbf6ff);--mut:light-dark(#6d6380,#b3a9c9);--tint:light-dark(#ffe3ee,#4a1730);--yel:#ffd23f;--teal:#39c6bd;--pur:#8b6cff;--line:light-dark(#eadfd0,#3a3358)}
+body{background:var(--bg) radial-gradient(light-dark(rgba(255,61,127,.09),rgba(255,255,255,.035)) 1.4px,transparent 1.6px) 0 0/18px 18px;font-weight:500}
+.hero{position:relative;overflow:hidden;background:var(--acc) radial-gradient(rgba(255,255,255,.2) 2px,transparent 2.3px) 0 0/15px 15px;border-bottom:4px solid var(--edge);padding:20px 0 40px}
+.hero h1{font-size:44px;font-weight:900;text-shadow:3px 3px 0 var(--edge)}
+.hero p{font-weight:600;font-size:16px;max-width:15em}
+.hrow{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin-top:6px}
+.kids{display:flex;align-items:flex-end;flex:none;margin-bottom:-42px;filter:drop-shadow(3px 3px 0 rgba(29,26,47,.35))}
+.kids .girl{width:92px;height:121px}.kids .baby{width:78px;height:99px;margin-inline-start:-14px}
+.bubble{position:relative;display:inline-block;max-width:13em;background:#fff;color:#1d1a2f;border:3px solid #1d1a2f;border-radius:20px;padding:9px 14px;font-weight:800;font-size:16px;line-height:1.35;box-shadow:3px 3px 0 #1d1a2f}
+.bubble::after{content:"";position:absolute;bottom:-11px;inset-inline-end:26px;width:16px;height:16px;background:#fff;border:3px solid #1d1a2f;border-top:0;border-inline-start:0;transform:rotate(45deg)}
+.chip{background:var(--yel);color:#1d1a2f;border:2.5px solid #1d1a2f;box-shadow:2px 2px 0 #1d1a2f;font-weight:700;font-size:13px;margin-top:12px}
+.chip i{background:#0a8f4e}.chip.old i{background:#e05d00}
+.tiles{margin-top:22px;position:relative;z-index:1}
+.tile{border:3px solid var(--edge);box-shadow:5px 5px 0 var(--edge);border-radius:26px;min-height:230px;padding:14px 16px 16px;gap:2px}
+.tile.book{background:var(--yel) radial-gradient(rgba(255,255,255,.35) 1.6px,transparent 1.8px) 0 0/12px 12px}
+.tile.ev{background:var(--teal) radial-gradient(rgba(255,255,255,.3) 1.6px,transparent 1.8px) 0 0/12px 12px}
+.tile{min-height:170px}
+.tile .ic{width:62px;height:62px;border:3px solid var(--edge);box-shadow:3px 3px 0 var(--edge);background:var(--acc);color:#fff}
+.tile.ev .ic{background:var(--pur);color:#fff}
+.tile b{color:#1d1a2f;font-size:21px;font-weight:900}
+.tile span:last-child{color:#1d1a2f;opacity:.78;font-weight:600}
+.card,.newbtn,.step,.links button,.empty,.opt{border:3px solid var(--edge);box-shadow:4px 4px 0 var(--edge)}
+.icb{border:2.5px solid var(--edge);box-shadow:2px 2px 0 var(--edge)}
+.newbtn .ic{background:var(--yel);color:#1d1a2f;border:3px solid var(--edge)}
+.step h3 i{background:var(--yel);color:#1d1a2f;border:2.5px solid var(--edge)}
+.btn{border:2.5px solid var(--edge)}
+.btn.p{box-shadow:3px 3px 0 var(--edge)}
+.btn:active,.card:active,.tile:active,.newbtn:active,.opt:active,.links button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--edge)}
+.card .price strong{color:var(--acc);text-shadow:1px 1px 0 var(--edge)}
+.it{border:2px solid color-mix(in srgb,var(--edge) 22%,transparent)}
+input[type=text],input[type=number],input[type=search],select,textarea{border:2px solid color-mix(in srgb,var(--edge) 18%,transparent)}
+.result{background:var(--pur) radial-gradient(rgba(255,255,255,.14) 2px,transparent 2.3px) 0 0/14px 14px;border:3px solid var(--edge);box-shadow:6px 6px 0 var(--edge)}
+.result .big{text-shadow:3px 3px 0 var(--edge)}
+.facts div{border:2px solid rgba(0,0,0,.25)}
+.opt .ic{border:2.5px solid var(--edge)}
+.opts .opt:nth-child(2) .ic{background:var(--teal);color:#1d1a2f}
+.opts .opt:nth-child(3) .ic{background:var(--yel);color:#1d1a2f}
+.opts .opt:nth-child(4) .ic{background:var(--pur)}
+.opt{background:var(--surf)}
+dialog{border:3px solid var(--edge);box-shadow:6px 6px 0 var(--edge)}
+.seg{border:2px solid var(--edge)}
+.seg button.on{background:var(--acc);box-shadow:inset 0 0 0 2px var(--edge)}
+.kind{border:2px solid currentColor}
+.empty{display:grid;justify-items:center;gap:6px;font-weight:700;color:var(--ink)}
+.empty svg{width:120px;height:150px}
+.busy>div{border:3px solid var(--edge);box-shadow:6px 6px 0 var(--edge)}
+.busy .mom{width:110px;height:144px;margin:auto;animation:bob 1.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px) rotate(-2deg)}}
+.newbtn.ev .ic{background:var(--teal);color:#1d1a2f}
+.toast{border:2.5px solid #1d1a2f}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #2a7fff;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -184,6 +237,45 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <symbol id="i-cam" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a2 2 0 0 1 2-2h2.5l1.5-2h6l1.5 2H19a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/></symbol>
   <symbol id="i-img" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></symbol>
   <symbol id="i-pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+
+<symbol id="c-girl" viewBox="0 0 160 210">
+<defs><clipPath id="gdress"><path d="M34 212 L46 140 Q80 128 114 140 L126 212 Z"/></clipPath></defs>
+<g stroke="#1d1a2f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+ <g fill="#b9814f"><circle cx="46" cy="70" r="16"/><circle cx="40" cy="96" r="15"/><circle cx="46" cy="120" r="14"/><circle cx="114" cy="70" r="16"/><circle cx="120" cy="96" r="15"/><circle cx="114" cy="120" r="14"/><circle cx="58" cy="48" r="16"/><circle cx="80" cy="40" r="17"/><circle cx="102" cy="48" r="16"/></g>
+ <path d="M34 212 L46 140 Q80 128 114 140 L126 212 Z" fill="#fff"/>
+ <g clip-path="url(#gdress)" stroke="#33407a" stroke-width="4"><path d="M20 152 H140 M20 164 H140 M20 176 H140 M20 188 H140 M20 200 H140"/></g>
+ <path d="M34 212 L46 140 Q80 128 114 140 L126 212 Z" fill="none"/>
+ <circle cx="80" cy="86" r="38" fill="#f7d3bd"/>
+ <path d="M44 80 C46 52 64 44 80 44 C98 44 114 52 116 80 C104 66 94 70 88 62 C80 72 62 66 44 80 Z" fill="#b9814f"/>
+ <path d="M46 68 Q80 38 114 68" fill="none" stroke="#ff5c8a" stroke-width="7"/>
+ <circle cx="66" cy="90" r="5.5" fill="#1d1a2f" stroke="none"/><circle cx="94" cy="90" r="5.5" fill="#1d1a2f" stroke="none"/>
+ <circle cx="68" cy="88" r="1.8" fill="#fff" stroke="none"/><circle cx="96" cy="88" r="1.8" fill="#fff" stroke="none"/>
+ <path d="M70 106 Q80 115 90 106" fill="none" stroke-width="3.5"/>
+ <circle cx="56" cy="102" r="6" fill="#ff8fb1" stroke="none" opacity=".6"/><circle cx="104" cy="102" r="6" fill="#ff8fb1" stroke="none" opacity=".6"/>
+ <circle cx="80" cy="156" r="19" fill="#e3a857"/>
+ <g fill="#5a3418" stroke="none"><circle cx="73" cy="150" r="3"/><circle cx="86" cy="152" r="3"/><circle cx="78" cy="163" r="3"/><circle cx="89" cy="163" r="2.5"/></g>
+ <circle cx="61" cy="160" r="9" fill="#f7d3bd"/><circle cx="99" cy="160" r="9" fill="#f7d3bd"/>
+</g>
+</symbol>
+<symbol id="c-baby" viewBox="0 0 150 190">
+<g stroke="#1d1a2f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+ <path d="M28 192 L36 132 Q75 120 114 132 L122 192 Z" fill="#ffb3d1"/>
+ <circle cx="104" cy="176" r="8" fill="#ffd23f" stroke-width="3"/><path d="M112 175 L117 173 L112 179" fill="#ff8c42" stroke-width="2"/>
+ <circle cx="75" cy="82" r="40" fill="#f7d3bd"/>
+ <path d="M36 78 Q38 42 75 40 Q112 42 114 78 Q104 60 88 64 Q80 54 72 62 Q50 58 36 78 Z" fill="#f3d27a"/>
+ <path d="M70 42 Q62 22 74 14 Q80 28 82 42 Z" fill="#f3d27a"/>
+ <path d="M64 36 L74 30 L64 26 Z M86 36 L76 30 L86 26 Z" fill="#ff5c8a" stroke-width="3"/>
+ <circle cx="60" cy="88" r="7" fill="#1d1a2f" stroke="none"/><circle cx="90" cy="88" r="7" fill="#1d1a2f" stroke="none"/>
+ <circle cx="62" cy="85" r="2.2" fill="#fff" stroke="none"/><circle cx="92" cy="85" r="2.2" fill="#fff" stroke="none"/>
+ <ellipse cx="75" cy="108" rx="5" ry="6" fill="#c2364f" stroke-width="3"/>
+ <circle cx="48" cy="102" r="6" fill="#ff8fb1" stroke="none" opacity=".6"/><circle cx="102" cy="102" r="6" fill="#ff8fb1" stroke="none" opacity=".6"/>
+ <path d="M58 148 L92 148 L87 172 L63 172 Z" fill="#8b6cff"/>
+ <path d="M54 150 C50 138 60 130 66 134 C68 124 84 124 86 134 C92 130 102 138 96 150 Z" fill="#ff7aa8"/>
+ <circle cx="75" cy="124" r="5" fill="#e0263c" stroke-width="3"/>
+ <circle cx="54" cy="160" r="8" fill="#f7d3bd"/><circle cx="96" cy="160" r="8" fill="#f7d3bd"/>
+</g>
+</symbol>
+
   <symbol id="i-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></symbol>
 </svg>
 
@@ -192,12 +284,15 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <div class="hero"><div class="wrap">
     <h1>כמה לבקש?</h1>
     <p>ספר המתכונים שלך, עם עלות מדויקת לפי רמי לוי והצעות מחיר לאירועים.</p>
-    <span class="chip" id="priceChip"><i></i><span id="priceTxt">טוען מחירים…</span></span>
+    <div class="hrow">
+      <div><span class="bubble" id="hello">היי אמא! מה אופים היום?</span><br><span class="chip" id="priceChip"><i></i><span id="priceTxt">טוען מחירים…</span></span></div>
+      <div class="kids"><svg class="girl" viewBox="0 0 160 210" aria-hidden="true"><use href="#c-girl"/></svg><svg class="baby" viewBox="0 0 150 190" aria-hidden="true"><use href="#c-baby"/></svg></div>
+    </div>
   </div></div>
   <div class="wrap">
     <div class="tiles">
-      <button class="tile" id="goBook"><span class="ic"><svg width="30" height="30"><use href="#i-book"/></svg></span><b>ספר מתכונים</b><span id="bookCount"></span></button>
-      <button class="tile ev" id="goEvents"><span class="ic"><svg width="30" height="30"><use href="#i-cake"/></svg></span><b>תכנון אירוע</b><span id="evCount"></span></button>
+      <button class="tile book" id="goBook"><span class="ic"><svg width="32" height="32"><use href="#i-book"/></svg></span><b>ספר מתכונים</b><span id="bookCount"></span></button>
+      <button class="tile ev" id="goEvents"><span class="ic"><svg width="32" height="32"><use href="#i-cake"/></svg></span><b>תכנון אירוע</b><span id="evCount"></span></button>
     </div>
     <div class="links"><button id="goSettings"><svg width="20" height="20"><use href="#i-gear"/></svg>הגדרות וגיבוי</button></div>
   </div>
@@ -400,7 +495,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   </div>
   <div class="btns"><button class="btn s" id="upClose">ביטול</button></div>
 </dialog>
-<div class="busy" id="busy" hidden><div><div class="spin"></div><b id="busyT">קורא את המתכון…</b><p>זה קורה בטלפון, בלי אינטרנט.</p><div class="pbar"><i id="busyP"></i></div></div></div>
+<div class="busy" id="busy" hidden><div><svg class="mom" viewBox="0 0 160 210" aria-hidden="true"><use href="#c-girl"/></svg><b id="busyT">רגע, אנחנו קוראות את המתכון…</b><p>זה קורה בטלפון, בלי אינטרנט.</p><div class="pbar"><i id="busyP"></i></div></div></div>
 <div class="toast" id="toast" role="status"></div>
 
 <script type="text/plain" id="pdfjsMain">/**
@@ -463,7 +558,7 @@ let P={updated:'',items:[]},byCode=new Map(),norm=[];
 function setPrices(d){
   P=d;byCode=new Map(d.items.map(x=>[x[0],x]));norm=d.items.map(x=>' '+x[1].replace(/["'״׳]/g,'').toLowerCase()+' ');
   const dt=new Date(d.updated),days=(Date.now()-dt)/864e5;
-  $('priceTxt').textContent=isNaN(days)?'אין מחירים':`מחירי רמי לוי אונליין · ${dt.toLocaleDateString('he-IL')}`;
+  $('priceTxt').textContent=isNaN(days)?'אין מחירים':`מחירי רמי לוי · ${dt.toLocaleDateString("he-IL",{day:"numeric",month:"numeric"})}`;
   $('priceChip').classList.toggle('old',days>7);
   $('sPriceInfo').textContent=`${d.items.length.toLocaleString('he-IL')} מוצרים · עודכן ב-${dt.toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'})}`;
   showPtime();
@@ -691,6 +786,7 @@ document.querySelectorAll('.back').forEach(b=>b.addEventListener('click',()=>{if
 $('goBook').addEventListener('click',()=>location.hash='book');
 $('goEvents').addEventListener('click',()=>location.hash='events');
 function renderHome(){
+  const hr=new Date().getHours();$('hello').textContent=hr<11?'בוקר טוב אמא! מה אופים היום?':hr<17?'היי אמא! מה אופים היום?':'ערב טוב אמא! מה מכינים?';
   $('bookCount').textContent=recipes.length?`${recipes.length} מתכונים`:'מעלים את המתכון הראשון';
   $('evCount').textContent=events.length?`${events.length} הצעות`:'הצעת מחיר לאירוע';
 }
@@ -704,7 +800,7 @@ function renderList(){
     <b>${esc(r.name||'מתכון בלי שם')}${kindTag(kindOf(r))}</b>
     <span class="meta hint" style="margin:0">${r.rows.length} מצרכים · מצרכים ${ils(c.ing)}${c.minutes?` · ${Math.round(c.minutes)} דק'`:''}</span>
     <span class="price"><strong>${ils(c.price)}</strong><small>${c.units?`${ils(c.price/c.units)} ליחידה`:'מחיר מומלץ'}</small></span></button>`}).join('')
-    :q?'<div class="empty">לא נמצא מתכון</div>':'<div class="empty">עוד אין מתכונים. לוחצים על "העלאת מתכון".</div>';
+    :q?'<div class="empty">לא נמצא מתכון</div>':'<div class="empty"><svg viewBox="0 0 160 210" aria-hidden="true"><use href="#c-girl"/></svg>עוד אין פה מתכונים. בואי נעלה את הראשון!</div>';
 }
 $('bookQ').addEventListener('input',renderList);
 function renderEvents(){
@@ -712,7 +808,7 @@ function renderEvents(){
     <b>${esc(e.name||'אירוע בלי שם')}</b>
     <span class="meta hint" style="margin:0">${num(e.portions)||'?'} מנות · ${KIND[e.kind]}${e.date?' · '+esc(e.date):''}</span>
     <span class="price"><strong>${ils(c.price)}</strong><small>${c.portions?ils(c.price/c.portions)+' למנה':'מחיר מומלץ'}</small></span></button>`}).join('')
-    :'<div class="empty">עוד אין הצעות. לוחצים על "אירוע חדש".</div>';
+    :'<div class="empty"><svg viewBox="0 0 150 190" aria-hidden="true"><use href="#c-baby"/></svg>עוד אין אירועים. לוחצים על "אירוע חדש".</div>';
 }
 $('evList').addEventListener('click',e=>{const b=e.target.closest('[data-ev]');if(b)location.hash='e-'+b.dataset.ev});
 $('list').addEventListener('click',e=>{const b=e.target.closest('.card');if(b)location.hash='r-'+b.dataset.id});
@@ -815,7 +911,7 @@ async function importFile(f){
   const img=isImage(f);
   try{
     let text;
-    if(img){busy(true,'קורא את המתכון מהתמונה…',.02);text=await ocrImage(f,p=>busy(true,null,p))}
+    if(img){busy(true,'רגע, אנחנו קוראות את המתכון…',.02);text=await ocrImage(f,p=>busy(true,null,p))}
     else text=await fileText(f);
     busy(false);
     if(!text.trim()){toast(img?'לא הצלחתי לקרוא טקסט בתמונה. נסו צילום ישר ומואר יותר.':'לא נמצא טקסט בקובץ');return}
