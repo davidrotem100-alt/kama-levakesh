@@ -553,10 +553,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <dialog id="dlgUp">
   <h3>העלאת מתכון</h3>
   <div class="opts">
-    <label class="opt"><span class="ic"><svg width="26" height="26"><use href="#i-cam"/></svg></span><b>סריקה במצלמה</b><small>מצלמים דף מתכון, מודפס או מספר</small><input type="file" id="upCam" accept="image/*" capture="environment"></label>
-    <label class="opt"><span class="ic"><svg width="26" height="26"><use href="#i-img"/></svg></span><b>תמונה מהגלריה</b><small>צילום מסך או תמונה של מתכון</small><input type="file" id="upImg" accept="image/*"></label>
+    <label class="opt"><span class="ic"><svg width="26" height="26"><use href="#i-cam"/></svg></span><b>צילום מתכון</b><small>מצלמים דף, מודפס או בכתב יד. <span class="ainame">Claude</span> קורא אותו</small><input type="file" id="upCam" accept="image/*" capture="environment"></label>
+    <label class="opt"><span class="ic"><svg width="26" height="26"><use href="#i-img"/></svg></span><b>תמונה מהגלריה</b><small>צילום מסך או תמונה של מתכון. <span class="ainame">Claude</span> קורא אותה</small><input type="file" id="upImg" accept="image/*"></label>
     <label class="opt"><span class="ic"><svg width="26" height="26"><use href="#i-file"/></svg></span><b>קובץ</b><small>PDF או קובץ טקסט</small><input type="file" id="upFile" accept=".txt,.pdf,text/plain,application/pdf"></label>
-    <label class="opt"><span class="ic" style="background:#d97757;color:#fff"><svg width="26" height="26"><use href="#i-spark"/></svg></span><b>כתב יד? קריאה בעזרת <span class="ainame">Claude</span></b><small>שולחים תמונה לאפליקציית <span class="ainame">Claude</span>, והיא מחזירה את המתכון כטקסט</small><input type="file" id="upClaude" accept="image/*"></label>
     <button class="opt" id="upType"><span class="ic"><svg width="26" height="26"><use href="#i-pen"/></svg></span><b>הקלדה או הדבקה</b><small>מקלידים, או מדביקים מוואטסאפ ומאתרים</small></button>
   </div>
   <div class="btns"><button class="btn s" id="upClose">ביטול</button></div>
@@ -961,8 +960,7 @@ const TIPS=[
   ['.bugBtn','משהו לא עובד? כותבים כאן מה קרה, וזה נשלח לתיקון.'],
   ['#upBtn','מעלים מתכון: מצלמים דף, בוחרים תמונה או קובץ, או מקלידים.'],
   ['#bookQ','מחפשים מתכון לפי השם.'],
-  ['#upCam','מצלמים דף מתכון מודפס. הטלפון קורא אותו לבד, גם בלי אינטרנט.'],
-  ['#upClaude','מתכון בכתב יד? AI יקרא אותו. מעתיקים את התשובה וחוזרים לכאן, והמתכון נכנס לבד.'],
+  ['#upCam','מצלמים את המתכון, והתמונה נשלחת ל-AI. מעתיקים את התשובה וחוזרים לכאן, והמתכון נכנס לבד.'],
   ['#upType','אפשר גם להקליד, או להדביק מתכון מוואטסאפ או מאתר.'],
   ['#rParse','לוחצים, והאפליקציה מוצאת בטקסט את המצרכים והכמויות.'],
   ['#ing .prod','זה המוצר מרמי לוי שלפיו מחושב המחיר. לוחצים כדי להחליף מוצר.'],
@@ -1179,10 +1177,10 @@ async function importFile(f){
   const img=isImage(f);
   try{
     let text;
-    if(img){lastImg=f;busy(true,'רגע, אנחנו קוראות את המתכון…',.02);text=await ocrImage(f,p=>busy(true,null,p))}
-    else text=await fileText(f);
+    if(img){lastImg=f;askClaude(f);return}
+    text=await fileText(f);
     busy(false);
-    if(!text.trim()){toast(img?'לא הצלחתי לקרוא טקסט בתמונה. נסו צילום ישר ומואר יותר.':'לא נמצא טקסט בקובץ');return}
+    if(!text.trim()){toast('לא נמצא טקסט בקובץ. אם זה מתכון סרוק, מצלמים אותו או שומרים כתמונה.');return}
     $('rText').value=text;cur.text=text;$('ocrNote').hidden=!img;
     if(!cur.name&&!img){cur.name=f.name.replace(/\.[^.]+$/,'');$('rName').value=cur.name;$('rTitle').textContent=cur.name}
     touch();$('rParse').click();
@@ -1193,7 +1191,8 @@ $('rFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.valu
 $('upBtn').addEventListener('click',()=>$('dlgUp').showModal());
 $('upClose').addEventListener('click',()=>$('dlgUp').close());
 $('upType').addEventListener('click',()=>{$('dlgUp').close();cur=newRecipe();location.hash='new';openRecipe(cur);setTimeout(()=>$('rText').focus(),300)});
-['upCam','upImg','upFile'].forEach(id=>$(id).addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';$('dlgUp').close();if(f){cur=newRecipe();location.hash='new';openRecipe(cur);importFile(f)}}));
+['upCam','upImg'].forEach(id=>$(id).addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';$('dlgUp').close();if(f)askClaude(f)}));
+$('upFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';$('dlgUp').close();if(f){cur=newRecipe();location.hash='new';openRecipe(cur);importFile(f)}});
 
 /* ================= reading text from a photo, offline =================
    Tesseract reads the Hebrew; numbers are then re-read one by one with the English
@@ -1231,7 +1230,7 @@ window.onClip=t=>{
 };
 $('clipYes').addEventListener('click',()=>{$('dlgClip').close();clipWait(false);window.sharedText(clipText)});
 $('clipNo').addEventListener('click',()=>$('dlgClip').close());
-$('upClaude').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';$('dlgUp').close();askClaude(f)});
+
 $('ocrClaude').addEventListener('click',()=>askClaude(lastImg));
 const ocrBase=()=>new URL('ocr/',location.href).href;
 const loadScript=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.append(s)});
@@ -1548,7 +1547,7 @@ $('askClaudeE').addEventListener('click',()=>{
 
 /* ================= bug reports, by email =================
    The address comes from the BUG_EMAIL setting at build time (see README). */
-const APP_VER='4.8',BUG_SUBJ='דיווח תקלה – כמה לבקש?';
+const APP_VER='4.9',BUG_SUBJ='דיווח תקלה – כמה לבקש?';
 const errs=store.get('errlog',[]);
 const logErr=m=>{errs.push(new Date().toISOString().slice(0,16)+' #'+location.hash.slice(1)+' '+String(m).slice(0,180));errs.splice(0,errs.length-10);store.set('errlog',errs)};
 addEventListener('error',e=>logErr(e.message+(e.filename?' @'+e.filename.split('/').pop()+':'+e.lineno:'')));

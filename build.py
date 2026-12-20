@@ -24,4 +24,4 @@ if True:
 print("built", len(web) // 1024, "KB")
 # offline text recognition (Hebrew), copied next to the Android page
 import shutil
-shutil.copytree(os.path.join(here, "ocr"), os.path.join(assets, "ocr"), dirs_exist_ok=True)
+shutil.rmtree(os.path.join(assets, "ocr"), ignore_errors=True)  # on-device text recognition was dropped: photos go to the AI app

@@ -6,8 +6,8 @@ android {
         applicationId 'com.david.kamalevakesh'
         minSdk 24
         targetSdk 34
-        versionCode 14
-        versionName '4.8'
+        versionCode 15
+        versionName '4.9'
     }
     signingConfigs {
         release {
