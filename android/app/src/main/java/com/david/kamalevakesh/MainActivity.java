@@ -26,7 +26,9 @@ import com.google.android.gms.common.api.ApiException;
 import com.google.android.gms.common.api.Scope;
 
 public class MainActivity extends Activity {
-    private static final int PICK = 1, SAVE = 2, CAMERA = 3, GOOGLE = 4;
+    private static final int PICK = 1, SAVE = 2, CAMERA = 3, GOOGLE = 4, SHARED = 5;
+    private static final String FILE_SCOPE = "https://www.googleapis.com/auth/drive.file";
+    private boolean fileAsked;
     /* the page is served from the app's own files under this https address, so the
        offline text reader (web workers and wasm) works as on a normal website */
     static final String HOST = "appassets.androidplatform.net";
@@ -174,19 +176,56 @@ public class MainActivity extends Activity {
     }
 
     /* ---- Google sign-in: an access token for the app's hidden Drive folder ---- */
-    private void googleToken(boolean interactive) {
-        AuthorizationRequest req = AuthorizationRequest.builder().setRequestedScopes(java.util.Arrays.asList(
+    private void googleToken(boolean interactive, boolean file) {
+        java.util.List<Scope> scopes = new java.util.ArrayList<>(java.util.Arrays.asList(
             new Scope("https://www.googleapis.com/auth/drive.appdata"),
-            new Scope("https://www.googleapis.com/auth/userinfo.email"))).build();
+            new Scope("https://www.googleapis.com/auth/userinfo.email")));
+        if (file) scopes.add(new Scope(FILE_SCOPE)); /* asked for only when a shared book is used */
+        fileAsked = file;
+        AuthorizationRequest req = AuthorizationRequest.builder().setRequestedScopes(scopes).build();
         Identity.getAuthorizationClient(this).authorize(req)
             .addOnSuccessListener(r -> {
                 if (r.hasResolution()) {
                     if (!interactive || r.getPendingIntent() == null) { sendToken(null, "needs_sign_in"); return; }
                     try { startIntentSenderForResult(r.getPendingIntent().getIntentSender(), GOOGLE, null, 0, 0, 0); }
                     catch (Exception e) { sendToken(null, "ui: " + e.getMessage()); }
-                } else sendToken(r.getAccessToken(), null);
+                } else sendResult(r);
             })
             .addOnFailureListener(e -> sendToken(null, (e instanceof ApiException ? ((ApiException) e).getStatusCode() + ": " : "") + e.getMessage()));
+    }
+
+    private void sendResult(AuthorizationResult r) {
+        if (fileAsked && !r.getGrantedScopes().contains(FILE_SCOPE)) sendToken(null, "no_file_scope");
+        else sendToken(r.getAccessToken(), null);
+    }
+
+    /* ---- joining a shared book: Google's own file window gives the app access to the one chosen file ---- */
+    private void pickShared(String id, String email) {
+        AuthorizationRequest.Builder b = AuthorizationRequest.builder()
+            .setRequestedScopes(java.util.Collections.singletonList(new Scope(FILE_SCOPE)))
+            .setOptOutIncludingGrantedScopes(true)
+            .setPrompt(AuthorizationRequest.Prompt.CONSENT)
+            .addResourceParameter(AuthorizationRequest.ResourceParameter.PICKER_OAUTH_TRIGGER, "true");
+        if (id != null && !id.isEmpty()) b.addResourceParameter(AuthorizationRequest.ResourceParameter.PICKER_FILE_IDS, id);
+        else b.addResourceParameter(AuthorizationRequest.ResourceParameter.PICKER_MIMETYPES, "application/json");
+        if (email != null && !email.isEmpty()) b.setAccount(new android.accounts.Account(email, "com.google"));
+        Identity.getAuthorizationClient(this).authorize(b.build())
+            .addOnSuccessListener(r -> {
+                if (!r.hasResolution() || r.getPendingIntent() == null) { sendPicked(r); return; }
+                try { startIntentSenderForResult(r.getPendingIntent().getIntentSender(), SHARED, null, 0, 0, 0); }
+                catch (Exception e) { sendPicked("", "ui: " + e.getMessage()); }
+            })
+            .addOnFailureListener(e -> sendPicked("", String.valueOf(e.getMessage())));
+    }
+
+    private void sendPicked(AuthorizationResult r) {
+        Bundle p = r.getTokenResponseParams();
+        String ids = p == null ? null : p.getString("picked_file_ids");
+        sendPicked(ids == null ? "" : ids, ids == null ? "nothing picked" : "");
+    }
+
+    private void sendPicked(String ids, String err) {
+        web.evaluateJavascript("window.onPicked&&onPicked(" + JSONObject.quote(ids) + "," + JSONObject.quote(err) + ")", null);
     }
 
     private void sendToken(String token, String err) {
@@ -221,7 +260,9 @@ public class MainActivity extends Activity {
             i.putExtra(Intent.EXTRA_TEXT, text);
             runOnUiThread(() -> startActivity(Intent.createChooser(i, "שיתוף")));
         }
-        @JavascriptInterface public void googleToken(boolean interactive) { runOnUiThread(() -> MainActivity.this.googleToken(interactive)); }
+        @JavascriptInterface public void googleToken(boolean interactive) { runOnUiThread(() -> MainActivity.this.googleToken(interactive, false)); }
+        @JavascriptInterface public void googleTokenFile(boolean interactive) { runOnUiThread(() -> MainActivity.this.googleToken(interactive, true)); }
+        @JavascriptInterface public void pickShared(String id, String email) { runOnUiThread(() -> MainActivity.this.pickShared(id, email)); }
         /** Opens a mailto: or web address in the right app (mail app, browser). */
         @JavascriptInterface public void openUrl(String url) {
             Uri u = Uri.parse(url);
@@ -349,9 +390,12 @@ public class MainActivity extends Activity {
         } else if (req == GOOGLE) {
             try {
                 AuthorizationResult r = Identity.getAuthorizationClient(this).getAuthorizationResultFromIntent(data);
-                sendToken(r.getAccessToken(), null);
+                sendResult(r);
             } catch (ApiException e) { sendToken(null, e.getStatusCode() + ": " + e.getMessage()); }
             catch (Exception e) { sendToken(null, "cancelled (" + res + ")" + (data == null ? " no-data" : "")); }
+        } else if (req == SHARED) {
+            try { sendPicked(Identity.getAuthorizationClient(this).getAuthorizationResultFromIntent(data)); }
+            catch (Exception e) { sendPicked("", "cancelled (" + res + ") " + e.getMessage()); }
         } else if (req == CAMERA) {
             Uri[] out = null;
             if (res == RESULT_OK && cameraUri != null && CamProvider.file(this, cameraUri).length() > 0) out = new Uri[]{cameraUri};

@@ -104,6 +104,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--acc);bac
 .bklist{display:grid;gap:6px;margin-top:6px;max-height:44dvh;overflow:auto}
 .bkrow{display:flex;gap:10px;align-items:center;min-height:46px;padding:6px 12px;border-radius:12px;background:var(--surf2);cursor:pointer}
 .bkrow.bkall{background:none;margin-top:8px}
+.shtag{display:inline-block;margin-inline-start:6px;padding:1px 8px;border-radius:999px;background:var(--surf2);font-size:12px;font-weight:600}
+button.bkrow{border:0;font:inherit;color:inherit;text-align:start;width:100%}
 .bkrow input{width:22px;height:22px;flex:0 0 auto}
 .bkrow span{flex:1;min-width:0;overflow-wrap:anywhere}
 .bkrow small{color:var(--mut);font-size:13px;flex:0 0 auto}
@@ -332,6 +334,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <input type="search" id="bookQ" placeholder="חיפוש מתכון" aria-label="חיפוש מתכון" style="margin-top:16px" hidden>
     <div class="btns"><button class="btn s" id="bookShare" hidden><svg width="18" height="18"><use href="#i-share"/></svg>שיתוף ספר</button>
       <label class="btn s file"><svg width="18" height="18"><use href="#i-file"/></svg>הוספת ספר שקיבלתי<input type="file" id="bookFile" accept=".json,application/json,text/plain"></label></div>
+    <div id="shBox" hidden>
+      <h2 class="sec">ספרים משותפים</h2>
+      <div class="bklist" id="shList" style="max-height:none"></div>
+      <div class="btns"><button class="btn s" id="shNew"><svg width="18" height="18"><use href="#i-plus"/></svg>ספר משותף חדש</button><button class="btn s" id="shJoinBtn">הצטרפות לספר</button></div>
+    </div>
     <h2 class="sec">המתכונים שלי</h2>
     <div class="cards" id="list"></div>
   </div>
@@ -575,6 +582,26 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <div class="bklist" id="bkList"></div>
   <p class="hint" id="bkNote"></p>
   <div class="btns"><button class="btn p" id="bkGo"></button><button class="btn s" id="bkNo">ביטול</button></div>
+</dialog>
+<dialog id="dlgNew">
+  <h3>ספר משותף חדש</h3>
+  <label class="f" for="shName">שם הספר</label>
+  <input type="text" id="shName" maxlength="60" placeholder="למשל: המתכונים של המשפחה">
+  <p class="hint">הספר נשמר ב-Google Drive שלך. כל מי שיוזמן יוכל להוסיף, לשנות ולמחוק מתכונים בו. גוגל תבקש אישור לקבצים שהאפליקציה יוצרת.</p>
+  <div class="btns"><button class="btn p" id="shMake">יצירה</button><button class="btn s" id="shNewNo">ביטול</button></div>
+</dialog>
+<dialog id="dlgSh">
+  <h3 id="shTitle"></h3>
+  <p class="hint" id="shStat"></p>
+  <div class="btns"><button class="btn p" id="shPick">בחירת המתכונים בספר</button><button class="btn s" id="shSync">סנכרון עכשיו</button></div>
+  <div class="btns" id="shFixBox" hidden><button class="btn s" id="shFix">חיבור מחדש לספר</button></div>
+  <div id="shOwn" hidden>
+    <label class="f" for="shMail">הזמנה לפי כתובת חשבון הגוגל</label>
+    <input type="email" id="shMail" dir="ltr" placeholder="name@gmail.com" autocomplete="off">
+    <div class="btns"><button class="btn s w" id="shInv"><svg width="18" height="18"><use href="#i-share"/></svg>הזמנה ושליחת קובץ הצטרפות</button></div>
+  </div>
+  <div class="bklist" id="shMem"></div>
+  <div class="btns"><button class="btn s" id="shLeave"></button><button class="btn s" id="shClose">סגירה</button></div>
 </dialog>
 <dialog id="dlgBug">
   <h3>דיווח על תקלה</h3>
@@ -976,6 +1003,7 @@ const TIPS=[
   ['.bugBtn','משהו לא עובד? כותבים כאן מה קרה, וזה נשלח לתיקון.'],
   ['#upBtn','מעלים מתכון: מצלמים דף, בוחרים תמונה או קובץ, או מקלידים.'],
   ['#bookQ','מחפשים מתכון לפי השם.'],
+  ['#shNew','ספר שכמה אנשים עורכים יחד, כל אחד מהחשבון שלו.'],
   ['#bookShare','שולחים מתכונים לחברה בוואטסאפ או במייל. בוחרים אילו.'],
   ['#upCam','מצלמים את המתכון, והתמונה נשלחת ל-AI. מעתיקים את התשובה וחוזרים לכאן, והמתכון נכנס לבד.'],
   ['#upType','אפשר גם להקליד, או להדביק מתכון מוואטסאפ או מאתר.'],
@@ -1062,11 +1090,12 @@ $('goSettings').addEventListener('click',()=>location.hash='settings');
 $('newEvent').addEventListener('click',()=>{ev=null;location.hash='ev'});
 
 function renderList(){
+  shRender();
   $('bookShare').hidden=!recipes.length;
   const q=($('bookQ').value||'').trim();$('bookQ').hidden=recipes.length<6&&!q;
   const shown=q?recipes.filter(r=>(r.name+' '+r.text).includes(q)):recipes;
   $('list').innerHTML=shown.length?shown.map(r=>{const c=calc(r);return`<button class="card" data-id="${esc(r.id)}">
-    <b>${esc(r.name||'מתכון בלי שם')}${kindTag(kindOf(r))}</b>
+    <b>${esc(r.name||'מתכון בלי שם')}${kindTag(kindOf(r))}${bookOf(r)?`<span class="shtag">${esc(bookOf(r).name||'משותף')}</span>`:''}</b>
     <span class="meta hint" style="margin:0">${r.rows.length} מצרכים · מצרכים ${ils(c.ing)}${c.minutes?` · ${Math.round(c.minutes)} דק'`:''}</span>
     <span class="price"><strong>${ils(c.price)}</strong><small>${c.units?`${ils(c.price/c.units)} ליחידה`:'מחיר מומלץ'}</small></span></button>`}).join('')
     :q?'<div class="empty">לא נמצא מתכון</div>':'<div class="empty"><svg viewBox="0 0 160 210" aria-hidden="true"><use href="#c-girl"/></svg>עוד אין פה מתכונים. בואי נעלה את הראשון!</div>';
@@ -1174,7 +1203,7 @@ $('rParse').addEventListener('click',()=>{
   setTimeout(nextChoose,400);
   toast(`נמצאו ${rows.length} מצרכים`);
 });
-$('rDelete').addEventListener('click',()=>{if(!confirm('למחוק את המתכון?'))return;TOMB[cur.id]=Date.now();recipes=recipes.filter(x=>x!==cur);saveAll();cur=null;history.back()});
+$('rDelete').addEventListener('click',()=>{const sb=bookOf(cur);if(!confirm(sb?`המתכון נמצא בספר המשותף "${sb.name}". למחוק אותו אצל כולם?`:'למחוק את המתכון?'))return;if(sb){sb.tomb[cur.id]=Date.now();shSave()}TOMB[cur.id]=Date.now();recipes=recipes.filter(x=>x!==cur);saveAll();cur=null;history.back()});
 /* load from a file */
 let pdfReady=null;
 const pdfjs=()=>pdfReady||(pdfReady=new Promise(res=>{const s=document.createElement('script');s.textContent=$('pdfjsMain').textContent;document.head.append(s);pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([$('pdfjsWorker').textContent],{type:'text/javascript'}));res(pdfjsLib)}));
@@ -1565,7 +1594,7 @@ $('askClaudeE').addEventListener('click',()=>{
 
 /* ================= bug reports, by email =================
    The address comes from the BUG_EMAIL setting at build time (see README). */
-const APP_VER='5.0',BUG_SUBJ='דיווח תקלה – כמה לבקש?';
+const APP_VER='5.1',BUG_SUBJ='דיווח תקלה – כמה לבקש?';
 const errs=store.get('errlog',[]);
 const logErr=m=>{errs.push(new Date().toISOString().slice(0,16)+' #'+location.hash.slice(1)+' '+String(m).slice(0,180));errs.splice(0,errs.length-10);store.set('errlog',errs)};
 addEventListener('error',e=>logErr(e.message+(e.filename?' @'+e.filename.split('/').pop()+':'+e.lineno:'')));
@@ -1588,7 +1617,7 @@ $('dAi').addEventListener('change',e=>{S.ai=e.target.value;S._t=Date.now();store
 function fillSettings(){gUI();$('dAi').value=S.ai;$('dAuto').value=String(num(S.auto));autoInfo();$('dRate').value=S.rate;$('dProfit').value=S.profit;$('dExtras').value=S.extras;$('dRound').value=S.round;$('dCoach').checked=coachOn();$('dWhole').value=whole()?'1':'0'}
 [['dRate','rate'],['dProfit','profit'],['dExtras','extras'],['dRound','round']].forEach(([id,k])=>$(id).addEventListener('input',e=>{S[k]=num(e.target.value);S._t=Date.now();store.set('settings',S);schedSync()}));
 $('refresh').addEventListener('click',()=>refreshPrices(true));
-const backupData=()=>JSON.stringify({app:'kama-levakesh',v:1,saved:new Date().toISOString(),settings:S,recipes,map:MAP,events,tomb:TOMB});
+const backupData=()=>JSON.stringify({app:'kama-levakesh',v:1,saved:new Date().toISOString(),settings:S,recipes,map:MAP,events,tomb:TOMB,books:BOOKS.map(({id,name,own,t})=>({id,name,own,t}))});
 /* automatic backup: when the app opens (or comes back) and a backup is due, a file is
    saved to the phone's Downloads folder (KamaLevakesh). It stays there even if the app is removed. */
 function autoInfo(){
@@ -1644,6 +1673,8 @@ function mergeIn(d){
     return [...m.values()].filter(x=>keep(x)||!(tomb[x.id]&&tomb[x.id]>=(x.updated||0))).sort((a,b)=>(b.updated||0)-(a.updated||0))};
   recipes=merge(recipes,d.recipes);events=merge(events,d.events);
   MAP={...(d.map||{}),...MAP};TOMB=tomb;
+  const bm=new Map();for(const b of [...(Array.isArray(d.books)?d.books:[]),...BOOKS])if(b&&SHID.test(b.id)&&!((tomb['b_'+b.id]||0)>=(b.t||0)))bm.set(b.id,{tomb:{},last:0,...b});
+  BOOKS=[...bm.values()];shSave();
   if(d.settings&&(d.settings._t||0)>(S._t||0)){Object.assign(S,d.settings);store.set('settings',S);aiApply()}
   store.set('recipes',recipes);store.set('map',MAP);store.set('events',events);store.set('tomb',TOMB);
   const h=location.hash.slice(1);if(!h)renderHome();else if(h==='book')renderList();else if(h==='events')renderEvents();else if(h==='settings')fillSettings();
@@ -1663,6 +1694,7 @@ async function syncNow(manual){
     G.fileId=id;store.set('gFile',id);G.last=Date.now();store.set('gLast',G.last);G.err='';
     if(manual)toast('הכול מסונכרן');
   }catch(e){G.err=e.message==='auth'?'צריך להתחבר שוב':'הסנכרון נכשל. ננסה שוב בפעם הבאה.';logErr('sync: '+e.message);if(manual)toast(G.err)}
+  await syncBooks();
   G.busy=false;gUI();
 }
 let syT=0;
@@ -1683,12 +1715,14 @@ $('gIn').addEventListener('click',async()=>{
   if(!t){toast(/10|DEVELOPER/i.test(G.err)?'הכניסה עוד לא מוגדרת ב-Google Cloud':'ההתחברות לא הושלמה');logErr('google: '+G.err);$('gErr').textContent='פרטי התקלה: '+(G.err||'אין פרטים');return}
   try{const u=await (await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+t}})).json();G.email=u.email||''}catch(e){}
   G.on=true;store.set('gOn',true);store.set('gEmail',G.email);gUI();await syncNow(true);
+  const inv=store.get('shInv',null);if(inv){store.set('shInv',null);shJoin(inv)}
 });
 $('gSync').addEventListener('click',()=>syncNow(true));
 $('gOut').addEventListener('click',()=>{
   if(!confirm('להתנתק? המתכונים נשארים בטלפון, והעותק בדרייב נשאר בחשבון שלך.'))return;
   if(G.token)fetch('https://oauth2.googleapis.com/revoke?token='+encodeURIComponent(G.token),{method:'POST',mode:'no-cors'}).catch(()=>{});
-  Object.assign(G,{token:null,exp:0,on:false,email:'',fileId:'',err:''});['gOn','gEmail','gFile'].forEach(k=>store.set(k,k==='gOn'?false:''));gUI();
+  Object.assign(G,{token:null,exp:0,ft:null,fexp:0,on:false,email:'',fileId:'',err:''});BOOKS=[];shSave(); /* the list comes back with the account */
+  ['gOn','gEmail','gFile'].forEach(k=>store.set(k,k==='gOn'?false:''));gUI();
 });
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&G.on&&Date.now()-G.last>2*60e3)syncNow(false)});
 $('dWhole').addEventListener('change',e=>{S.whole=e.target.value==='1';S._t=Date.now();store.set('settings',S);schedSync()});
@@ -1739,6 +1773,7 @@ function bkCount(){
   const n=BK.items.filter(x=>x.on).length,all=$('bkAll');
   all.checked=n===BK.items.length;all.indeterminate=n>0&&n<BK.items.length;
   const what=n===1?'מתכון אחד':n+' מתכונים';
+  if(BK.mode==='set'){$('bkGo').textContent='שמירה';$('bkGo').disabled=false;$('bkGo').style.opacity='';return}
   $('bkGo').textContent=BK.mode==='out'?`שליחה של ${what}`:`הוספה של ${what}`;$('bkGo').disabled=!n;$('bkGo').style.opacity=n?'':'.5';
 }
 function bkShow(title,info,note){
@@ -1754,6 +1789,7 @@ $('bookShare').addEventListener('click',()=>{
 /* called with the text of a received file, from the file button or straight from Android */
 function openBook(txt){
   let d;try{d=JSON.parse(txt)}catch(e){}
+  if(d&&d.app==='kama-levakesh'&&d.kind==='invite'){shJoin(d);return}
   if(!d||d.app!=='kama-levakesh'||!Array.isArray(d.recipes)){toast('זה לא ספר מתכונים של האפליקציה');return}
   if(d.kind!=='book'){toast('זה קובץ גיבוי. משחזרים אותו בהגדרות.');return}
   const seen=new Set(),list=d.recipes.slice(0,2000).map(bkRecipe).filter(r=>r&&!seen.has(r.id)&&seen.add(r.id));
@@ -1771,10 +1807,11 @@ $('bkList').addEventListener('change',e=>{const i=e.target.dataset.b;if(i==null)
 $('bkAll').addEventListener('change',e=>{const on=e.target.checked;BK.items.forEach(x=>x.on=on);$('bkList').querySelectorAll('input').forEach(x=>x.checked=on);bkCount()});
 $('bkNo').addEventListener('click',()=>$('dlgBook').close());
 $('bkGo').addEventListener('click',async()=>{
+  if(BK.mode==='set'){shSet();return}
   const pick=BK.items.filter(x=>x.on).map(x=>x.r);if(!pick.length)return;
   if(BK.mode==='in'){
     clearTimeout(svT);const now=Date.now(),ids=new Set(pick.map(r=>r.id));
-    pick.forEach(r=>{r.updated=now;delete TOMB[r.id]});
+    pick.forEach(r=>{r.updated=now;delete TOMB[r.id];const o=recipes.find(x=>x.id===r.id);if(o){r.extras=o.extras;r.n=o.n;for(const k of ['book','bk','bu'])if(o[k]!=null)r[k]=o[k]}});
     recipes=[...pick,...recipes.filter(r=>!ids.has(r.id))];cur=null;saveAll();
     $('dlgBook').close();if(location.hash==='#book')renderList();else location.hash='book';
     toast(pick.length===1?'המתכון נוסף לספר':`${pick.length} מתכונים נוספו לספר`);return;
@@ -1788,6 +1825,186 @@ $('bkGo').addEventListener('click',async()=>{
   const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.append(a);a.click();a.remove();toast('הקובץ ירד. אפשר לשלוח אותו.');
 });
 $('bookFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(f)openBook(await f.text())});
+
+/* ================= shared recipe books: one file in the owner's Drive, edited by several Google accounts =================
+   Uses the drive.file scope (only files this app made, or that the person picked in Google's own window).
+   A recipe in a book carries: book = file id, bk = its content at the last sync, bu = the time of that version.
+   Content that differs from bk was edited here. The newest edit of each recipe wins; deletions are kept in tomb. */
+const SHID=/^[\w-]{10,120}$/;
+let BOOKS=store.get('books',[]);
+const shSave=()=>store.set('books',BOOKS);
+const shOk=()=>!!(window.Android&&Android.pickShared);
+const bookOf=r=>r&&r.book?BOOKS.find(b=>b.id===r.book):undefined;
+const shPart=r=>{const {id,name,text,rows,t1,t2,yield:y,kind}=bkRecipe(r);return{id,name,text,rows,t1,t2,yield:y,kind}};
+const shKey=r=>JSON.stringify([bkKey(r),bkRecipe(r).rows.map(w=>w.prod?[w.prod.code,w.prod.manual?[w.prod.name,w.prod.price,w.prod.amount,w.prod.base]:0]:0)]);
+async function fileToken(interactive){
+  if(G.ft&&Date.now()<G.fexp)return G.ft;
+  if(!shOk())return null;
+  while(tokP)await tokP;
+  tokP=new Promise(res=>{tokRes=res;Android.googleTokenFile(!!interactive)}).finally(()=>{tokP=null});
+  const t=await tokP;if(t){G.ft=t;G.fexp=Date.now()+50*60e3}
+  return t;
+}
+async function driveF(url,opt={},again){
+  const t=await fileToken(false);if(!t)throw new Error('auth');
+  const r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+t}});
+  if(r.status===401&&!again){G.ft=null;return driveF(url,opt,true)}
+  if(!r.ok)throw new Error('drive '+r.status);
+  return r;
+}
+const shErr=e=>/ 40[34]/.test(e.message)?'אין גישה לספר. ייתכן שהוא נמחק, שהוסרת ממנו, או שצריך להתחבר אליו מחדש. המתכונים נשארו אצלך.':e.message==='auth'?'צריך לאשר לאפליקציה גישה לקבצים שלה. לוחצים "סנכרון עכשיו".':e.message==='gone'?'הספר נמחק. המתכונים נשארו אצלך.':e.message==='bad'?'זה לא קובץ של ספר משותף':'הסנכרון נכשל. ננסה שוב בפעם הבאה.';
+const shBody=(name,out,tomb)=>JSON.stringify({app:'kama-levakesh',kind:'shared',v:1,name,recipes:[...out.values()].map(x=>({...shPart(x.r),updated:x.t})).sort((a,b)=>a.id<b.id?-1:1),tomb:Object.fromEntries(Object.entries(tomb).sort((a,b)=>a[0]<b[0]?-1:1))});
+/* merges what came from the file into the recipes here, and returns what the file should hold */
+function shMerge(b,d){
+  if(!d||d.app!=='kama-levakesh'||d.kind!=='shared'||!Array.isArray(d.recipes))throw new Error('bad');
+  const now=Date.now(),rt={},rem=new Map(),out=new Map();let changed=false;
+  for(const [k,v] of Object.entries(d.tomb||{}))if(/^[a-z0-9]{4,40}$/.test(k))rt[k]=Math.min(num(v),now);
+  const tomb={...rt};for(const [k,v] of Object.entries(b.tomb||{}))tomb[k]=Math.max(v,tomb[k]||0);
+  for(const x of d.recipes.slice(0,2000)){const r=bkRecipe(x);if(r&&r.id===x.id)rem.set(r.id,{r,t:Math.min(num(x.updated),now)})}
+  b.name=bkStr(d.name,60)||b.name||'ספר משותף';
+  const before=shBody(b.name,rem,rt);
+  for(const id of new Set([...rem.keys(),...recipes.filter(r=>r.book===b.id).map(r=>r.id)])){
+    let l=recipes.find(r=>r.id===id);const m=rem.get(id),mt=m?m.t:-1,tt=tomb[id]||0;
+    if(l&&l.book!==b.id){ /* the same recipe is already here, outside this book */
+      if(tt>=mt)continue;
+      if(bookOf(l)||l===cur){out.set(id,m);continue}
+      if(shKey(l)===shKey(m.r)){l.book=b.id;l.bk=shKey(l);l.bu=mt}
+      else{ /* a different private version: it stays, under a new id */
+        l.id=newRecipe().id;l.updated=now;for(const e of events)for(const it of e.items||[])if(it.rid===id){it.rid=l.id;e.updated=now}
+        l=null}
+      changed=true;
+    }
+    const lt=l?(shKey(l)!==l.bk?l.updated||0:l.bu||0):-1;
+    if(tt&&tt>=Math.max(lt,mt)){if(l&&l!==cur){recipes=recipes.filter(x=>x!==l);TOMB[id]=now;changed=true}continue}
+    if(l&&lt>mt){l.bk=shKey(l);l.bu=lt;out.set(id,{r:l,t:lt});continue}
+    if(!m)continue;
+    out.set(id,m);
+    if(!l){recipes.unshift({...m.r,book:b.id,bk:shKey(m.r),bu:mt,updated:now});delete TOMB[id];changed=true}
+    else if(shKey(l)===shKey(m.r)){l.bk=shKey(l);l.bu=mt}
+    else if(l!==cur){Object.assign(l,shPart(m.r),{bk:shKey(m.r),bu:mt,updated:now});changed=true}
+  }
+  const body=shBody(b.name,out,tomb);
+  return{body,write:body!==before,changed};
+}
+async function syncBook(b){
+  const meta=await (await driveF(`${DAPI}/${b.id}?fields=trashed,ownedByMe`)).json();
+  if(meta.trashed)throw new Error('gone');
+  b.own=!!meta.ownedByMe;
+  let d;const res=await driveF(`${DAPI}/${b.id}?alt=media`);try{d=await res.json()}catch(e){throw new Error('bad')}
+  const sent={...(b.tomb||{})},m=shMerge(b,d);
+  store.set('recipes',recipes);store.set('events',events);store.set('tomb',TOMB);shSave();
+  if(m.write)await driveF(`${DUP}/${b.id}?uploadType=media`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:m.body});
+  for(const k in sent)if(b.tomb[k]===sent[k])delete b.tomb[k];
+  b.last=Date.now();b.err='';shSave();return m.changed;
+}
+async function syncBooks(){
+  if(!shOk()||!BOOKS.length)return;let changed=false;
+  for(const b of [...BOOKS]){
+    try{if(await syncBook(b))changed=true}catch(e){b.err=shErr(e);shSave();logErr('book: '+e.message)}
+  }
+  if(changed)schedSync();
+  const h=location.hash.slice(1);if(!h)renderHome();else if(h==='book')renderList();
+  if($('dlgSh').open)shFill();
+}
+/* waits for a running sync, then syncs again so the newest change is included */
+async function shNow(){while(G.busy)await new Promise(r=>setTimeout(r,200));G.busy=true;try{await syncBooks()}finally{G.busy=false}gUI()}
+function shRender(){
+  $('shBox').hidden=!shOk();
+  $('shList').innerHTML=BOOKS.map(b=>`<button class="bkrow" data-sh="${esc(b.id)}"><svg width="20" height="20"><use href="#i-book"/></svg><span><b>${esc(b.name||'ספר משותף')}</b></span><small>${b.err?'⚠️ צריך בדיקה':recipes.filter(r=>r.book===b.id).length+' מתכונים'}</small></button>`).join('');
+}
+let SH=null; /* the book open in the dialog */
+function shFill(){
+  const b=SH;if(!b)return;
+  $('shTitle').textContent=b.name||'ספר משותף';
+  $('shStat').textContent=b.err||`${recipes.filter(r=>r.book===b.id).length} מתכונים · ${b.own?'הספר שלך':'משותף איתך'}`+(b.last?` · סונכרן ${new Date(b.last).toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'})}`:'');
+  $('shOwn').hidden=!b.own;$('shFixBox').hidden=!b.err||b.own;
+  $('shLeave').textContent=b.own?'מחיקת הספר המשותף':'יציאה מהספר';
+}
+async function shMembers(){
+  const b=SH;$('shMem').innerHTML='';if(!b||!b.own)return;
+  try{
+    const d=await (await driveF(`${DAPI}/${b.id}/permissions?fields=permissions(id,emailAddress,role)`)).json();if(SH!==b)return;
+    $('shMem').innerHTML=(d.permissions||[]).filter(p=>p.role!=='owner').map(p=>`<div class="bkrow" style="cursor:auto"><span dir="ltr" style="text-align:right">${esc(p.emailAddress||'')}</span><button class="btn s" style="min-height:38px;padding:0 12px;font-size:14px" data-rm="${esc(p.id)}">הסרה</button></div>`).join('');
+  }catch(e){logErr('members: '+e.message)}
+}
+const shSignedIn=()=>{if(G.on)return true;toast('קודם מתחברים עם גוגל, בהגדרות');return false};
+$('shList').addEventListener('click',e=>{const x=e.target.closest('[data-sh]');if(!x)return;SH=BOOKS.find(b=>b.id===x.dataset.sh);if(!SH)return;$('shMail').value='';shFill();$('dlgSh').showModal();shMembers()});
+$('shClose').addEventListener('click',()=>$('dlgSh').close());
+$('shNew').addEventListener('click',()=>{if(!shSignedIn())return;$('shName').value='';$('dlgNew').showModal()});
+$('shNewNo').addEventListener('click',()=>$('dlgNew').close());
+$('shMake').addEventListener('click',async()=>{
+  const name=$('shName').value.trim();if(!name){toast('צריך שם לספר');return}
+  const btn=$('shMake');btn.disabled=true;
+  try{
+    if(!await fileToken(true)){toast('צריך לאשר לאפליקציה גישה לקבצים שלה');logErr('file token: '+G.err);return}
+    const fd=new FormData();
+    fd.append('metadata',new Blob([JSON.stringify({name:`${name} - כמה לבקש.json`,mimeType:'application/json',writersCanShare:false,description:'ספר מתכונים משותף של האפליקציה "כמה לבקש?". לא למחוק ולא לערוך ביד.'})],{type:'application/json'}));
+    fd.append('file',new Blob([shBody(name,new Map(),{})],{type:'application/json'}));
+    const {id}=await (await driveF(DUP+'?uploadType=multipart&fields=id',{method:'POST',body:fd})).json();
+    SH={id,name,own:true,t:Date.now(),tomb:{},last:Date.now(),err:''};BOOKS.push(SH);shSave();schedSync();
+    $('dlgNew').close();renderList();shChoose();
+  }catch(e){toast('לא הצלחתי ליצור את הספר');logErr('new book: '+e.message)}
+  finally{btn.disabled=false}
+});
+function shChoose(){
+  const b=SH;BK={mode:'set',items:recipes.filter(r=>!bookOf(r)||r.book===b.id).map(r=>({r,on:r.book===b.id}))};
+  if(!BK.items.length){toast('עוד אין מתכונים להוסיף');return}
+  bkShow(b.name,'מסמנים את המתכונים שיהיו בספר המשותף.','כל מי שבספר רואה ויכול לשנות אותם. מתכון שמסירים מהספר נשאר אצלך, ונמחק אצל האחרים. השכר, הרווח והעלויות הנוספות לא משותפים.');
+}
+function shSet(){
+  const b=SH,now=Date.now();
+  for(const {r,on} of BK.items){
+    if(on&&r.book!==b.id){r.book=b.id;delete r.bk;delete r.bu;r.updated=now}
+    else if(!on&&r.book===b.id){b.tomb[r.id]=now;delete r.book;delete r.bk;delete r.bu;r.updated=now}
+  }
+  shSave();saveAll();$('dlgBook').close();renderList();toast('הספר המשותף מתעדכן…');shNow();
+}
+$('shPick').addEventListener('click',()=>{$('dlgSh').close();shChoose()});
+$('shSync').addEventListener('click',async()=>{const b=SH;if(!shSignedIn())return;if(!await fileToken(true)){toast('ההתחברות לא הושלמה');return}await shNow();toast(b.err?'הסנכרון לא הצליח':'הספר מסונכרן')});
+$('shInv').addEventListener('click',async()=>{
+  const b=SH,mail=$('shMail').value.trim();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)){toast('צריך כתובת מייל של חשבון גוגל');return}
+  const btn=$('shInv');btn.disabled=true;
+  try{
+    await driveF(`${DAPI}/${b.id}/permissions?sendNotificationEmail=false`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'user',role:'writer',emailAddress:mail})});
+    $('shMail').value='';shMembers();
+    Android.shareFile(`הזמנה לספר משותף ${new Date().toLocaleDateString('he-IL').replace(/[^0-9]+/g,'-')}.json`,JSON.stringify({app:'kama-levakesh',kind:'invite',v:1,id:b.id,name:b.name}),
+      `הזמנתי אותך לספר המתכונים המשותף "${b.name}" באפליקציה "כמה לבקש?". מתחברים באפליקציה עם החשבון ${mail}, ואז פותחים את הקובץ הזה.`);
+  }catch(e){toast(/ 400/.test(e.message)?'גוגל לא מצאה חשבון עם הכתובת הזו':'ההזמנה לא נשלחה');logErr('invite: '+e.message)}
+  finally{btn.disabled=false}
+});
+$('shMem').addEventListener('click',async e=>{const x=e.target.closest('[data-rm]');if(!x||!confirm('להסיר את החשבון מהספר? המתכונים שכבר אצלו יישארו אצלו.'))return;
+  try{await driveF(`${DAPI}/${SH.id}/permissions/${encodeURIComponent(x.dataset.rm)}`,{method:'DELETE'});shMembers()}catch(err){toast('ההסרה לא הצליחה');logErr('remove: '+err.message)}});
+$('shLeave').addEventListener('click',async()=>{
+  const b=SH;if(!confirm(b.own?'למחוק את הספר המשותף? הוא יפסיק להתעדכן אצל כולם. המתכונים יישארו אצל כל אחד.':'לצאת מהספר? המתכונים יישארו אצלך, ולא יתעדכנו יותר.'))return;
+  while(G.busy)await new Promise(r=>setTimeout(r,200));
+  if(b.own){try{await driveF(`${DAPI}/${b.id}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:'{"trashed":true}'})}catch(e){if(!/ 404/.test(e.message)){toast('המחיקה לא הצליחה');logErr('del book: '+e.message);return}}}
+  const now=Date.now();BOOKS=BOOKS.filter(x=>x!==b);TOMB['b_'+b.id]=now;
+  for(const r of recipes)if(r.book===b.id){delete r.book;delete r.bk;delete r.bu;r.updated=now}
+  SH=null;shSave();saveAll();$('dlgSh').close();renderList();
+});
+/* joining: Google shows its own window, where the person confirms the book's file */
+let shWait='';
+function shJoin(inv){
+  const id=inv&&SHID.test(inv.id)?inv.id:'',name=bkStr(inv&&inv.name,60);
+  if(!shOk()){toast('ספר משותף זמין באפליקציה לאנדרואיד, מגרסה 5.1');return}
+  if(id&&BOOKS.some(b=>b.id===id&&!b.err)){toast('הספר הזה כבר אצלך');location.hash='book';return}
+  if(!G.on){if(id)store.set('shInv',{id,name});toast('קודם מתחברים עם גוגל. אחר כך ההצטרפות תמשיך לבד.');location.hash='settings';return}
+  if(!confirm(`להצטרף לספר המשותף${name?` "${name}"`:''}?\n\nבחלון של גוגל בוחרים את הקובץ של הספר ומאשרים. מתכונים שמשנים בספר משתנים אצל כולם.`))return;
+  shWait=id;Android.pickShared(id,G.email||'');
+}
+window.onPicked=async(ids,err)=>{
+  const id=String(ids||'').split(',')[0].trim();
+  if(!SHID.test(id)){toast('לא נבחר ספר');if(err)logErr('pick: '+err);return}
+  G.ft=null;while(G.busy)await new Promise(r=>setTimeout(r,200));
+  let b=BOOKS.find(x=>x.id===id);const isNew=!b;if(isNew)b={id,name:'',own:false,t:Date.now(),tomb:{},last:0,err:''};
+  G.busy=true;
+  try{await fileToken(true);await syncBook(b);if(isNew){BOOKS.push(b);shSave()}
+    renderHome();if(location.hash==='#book')renderList();else location.hash='book';toast(`הצטרפת לספר "${b.name}"`)}
+  catch(e){toast(/ 40[34]/.test(e.message)?`אין גישה לקובץ מהחשבון ${G.email||'המחובר'}`:shErr(e));logErr('join: '+e.message)}
+  G.busy=false;schedSync();
+};
+$('shJoinBtn').addEventListener('click',()=>shJoin(null));
+$('shFix').addEventListener('click',()=>{const b=SH;$('dlgSh').close();shJoin(b)});
 
 aiApply();loadPrices();route();coachSoon(1600);setTimeout(()=>{autoBackup(false);if(G.on)syncNow(false)},1500);
 freshPrices();
