@@ -101,6 +101,12 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--acc);bac
 .file{position:relative;overflow:hidden}
 .file input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .hint{color:var(--mut);font-size:13px;margin:8px 0 0}
+.bklist{display:grid;gap:6px;margin-top:6px;max-height:44dvh;overflow:auto}
+.bkrow{display:flex;gap:10px;align-items:center;min-height:46px;padding:6px 12px;border-radius:12px;background:var(--surf2);cursor:pointer}
+.bkrow.bkall{background:none;margin-top:8px}
+.bkrow input{width:22px;height:22px;flex:0 0 auto}
+.bkrow span{flex:1;min-width:0;overflow-wrap:anywhere}
+.bkrow small{color:var(--mut);font-size:13px;flex:0 0 auto}
 
 /* ingredient rows */
 .ing{display:grid;gap:8px;margin-top:6px}
@@ -324,6 +330,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <div class="wrap">
     <button class="newbtn" id="upBtn" style="margin-top:8px"><span class="ic"><svg width="28" height="28"><use href="#i-plus"/></svg></span><span><b>העלאת מתכון</b><span>סריקה, תמונה, קובץ או הקלדה</span></span></button>
     <input type="search" id="bookQ" placeholder="חיפוש מתכון" aria-label="חיפוש מתכון" style="margin-top:16px" hidden>
+    <div class="btns"><button class="btn s" id="bookShare" hidden><svg width="18" height="18"><use href="#i-share"/></svg>שיתוף ספר</button>
+      <label class="btn s file"><svg width="18" height="18"><use href="#i-file"/></svg>הוספת ספר שקיבלתי<input type="file" id="bookFile" accept=".json,application/json,text/plain"></label></div>
     <h2 class="sec">המתכונים שלי</h2>
     <div class="cards" id="list"></div>
   </div>
@@ -559,6 +567,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <button class="opt" id="upType"><span class="ic"><svg width="26" height="26"><use href="#i-pen"/></svg></span><b>הקלדה או הדבקה</b><small>מקלידים, או מדביקים מוואטסאפ ומאתרים</small></button>
   </div>
   <div class="btns"><button class="btn s" id="upClose">ביטול</button></div>
+</dialog>
+<dialog id="dlgBook">
+  <h3 id="bkTitle"></h3>
+  <p class="hint" id="bkInfo"></p>
+  <label class="bkrow bkall"><input type="checkbox" id="bkAll"><b>בחירת הכול</b></label>
+  <div class="bklist" id="bkList"></div>
+  <p class="hint" id="bkNote"></p>
+  <div class="btns"><button class="btn p" id="bkGo"></button><button class="btn s" id="bkNo">ביטול</button></div>
 </dialog>
 <dialog id="dlgBug">
   <h3>דיווח על תקלה</h3>
@@ -960,6 +976,7 @@ const TIPS=[
   ['.bugBtn','משהו לא עובד? כותבים כאן מה קרה, וזה נשלח לתיקון.'],
   ['#upBtn','מעלים מתכון: מצלמים דף, בוחרים תמונה או קובץ, או מקלידים.'],
   ['#bookQ','מחפשים מתכון לפי השם.'],
+  ['#bookShare','שולחים מתכונים לחברה בוואטסאפ או במייל. בוחרים אילו.'],
   ['#upCam','מצלמים את המתכון, והתמונה נשלחת ל-AI. מעתיקים את התשובה וחוזרים לכאן, והמתכון נכנס לבד.'],
   ['#upType','אפשר גם להקליד, או להדביק מתכון מוואטסאפ או מאתר.'],
   ['#rParse','לוחצים, והאפליקציה מוצאת בטקסט את המצרכים והכמויות.'],
@@ -1045,6 +1062,7 @@ $('goSettings').addEventListener('click',()=>location.hash='settings');
 $('newEvent').addEventListener('click',()=>{ev=null;location.hash='ev'});
 
 function renderList(){
+  $('bookShare').hidden=!recipes.length;
   const q=($('bookQ').value||'').trim();$('bookQ').hidden=recipes.length<6&&!q;
   const shown=q?recipes.filter(r=>(r.name+' '+r.text).includes(q)):recipes;
   $('list').innerHTML=shown.length?shown.map(r=>{const c=calc(r);return`<button class="card" data-id="${esc(r.id)}">
@@ -1547,7 +1565,7 @@ $('askClaudeE').addEventListener('click',()=>{
 
 /* ================= bug reports, by email =================
    The address comes from the BUG_EMAIL setting at build time (see README). */
-const APP_VER='4.9',BUG_SUBJ='דיווח תקלה – כמה לבקש?';
+const APP_VER='5.0',BUG_SUBJ='דיווח תקלה – כמה לבקש?';
 const errs=store.get('errlog',[]);
 const logErr=m=>{errs.push(new Date().toISOString().slice(0,16)+' #'+location.hash.slice(1)+' '+String(m).slice(0,180));errs.splice(0,errs.length-10);store.set('errlog',errs)};
 addEventListener('error',e=>logErr(e.message+(e.filename?' @'+e.filename.split('/').pop()+':'+e.lineno:'')));
@@ -1687,12 +1705,89 @@ $('bkShare').addEventListener('click',()=>{
 $('bkFile').addEventListener('change',async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
   try{
-    const d=JSON.parse(await f.text());if(d.app!=='kama-levakesh'||!Array.isArray(d.recipes))throw 0;
+    const txt=await f.text(),d=JSON.parse(txt);if(d.app!=='kama-levakesh'||!Array.isArray(d.recipes))throw 0;
+    if(d.kind==='book'){openBook(txt);return}
     if(!confirm(`לשחזר ${d.recipes.length} מתכונים? מתכונים עם אותו שם יוחלפו.`))return;
     const ids=new Set(d.recipes.map(r=>r.id));recipes=[...d.recipes,...recipes.filter(r=>!ids.has(r.id))];
     MAP={...MAP,...(d.map||{})};if(Array.isArray(d.events)){const ei=new Set(d.events.map(x=>x.id));events=[...d.events,...events.filter(x=>!ei.has(x.id))]}Object.assign(S,d.settings||{});store.set('settings',S);saveAll();fillSettings();toast('הגיבוי שוחזר');
   }catch(err){toast('זה לא קובץ גיבוי של האפליקציה')}
 });
+
+/* ================= sharing a recipe book as a file =================
+   The file holds only the chosen recipes: no wage, profit, events or product choices.
+   A received file comes from someone else, so every field is checked and rebuilt before use. */
+const bkStr=(v,n)=>typeof v==='string'||typeof v==='number'?String(v).slice(0,n):'';
+const bkNum=v=>v===''||v==null?'':Math.min(Math.max(num(v),0),1e6);
+function bkProd(p){
+  if(!p||typeof p!=='object'||!['g','ml','u'].includes(p.base)||!(num(p.price)>0)||!(num(p.amount)>0))return null;
+  const o={code:bkStr(p.code,40),name:bkStr(p.name,200),price:num(p.price),amount:num(p.amount),base:p.base};
+  if(p.manual)o.manual=true;return o;
+}
+function bkRecipe(r){
+  if(!r||typeof r!=='object'||!Array.isArray(r.rows))return null;
+  const o=newRecipe(bkStr(r.text,20000));
+  if(/^[a-z0-9]{4,40}$/.test(r.id))o.id=r.id;
+  o.name=bkStr(r.name,200);for(const k of ['t1','t2','yield'])o[k]=bkNum(r[k]);
+  o.kind=r.kind==='dairy'||r.kind==='parve'?r.kind:'';
+  o.rows=r.rows.slice(0,200).filter(x=>x&&typeof x==='object').map(x=>({name:bkStr(x.name,200),qty:bkNum(x.qty),unit:UNITS.some(u=>u[0]===x.unit)?x.unit:'u',prod:bkProd(x.prod),auto:!!x.auto}));
+  return o.name||o.text||o.rows.length?o:null;
+}
+/* the parts that are shared, for telling whether two copies are the same */
+const bkKey=r=>{const x=bkRecipe(r);return JSON.stringify([x.name,x.text,String(x.t1),String(x.t2),String(x.yield),x.kind,x.rows.map(w=>[w.name,String(w.qty),w.unit])])};
+let BK=null; /* {mode:'out'|'in', items:[{r,on,tag}]} */
+function bkCount(){
+  const n=BK.items.filter(x=>x.on).length,all=$('bkAll');
+  all.checked=n===BK.items.length;all.indeterminate=n>0&&n<BK.items.length;
+  const what=n===1?'מתכון אחד':n+' מתכונים';
+  $('bkGo').textContent=BK.mode==='out'?`שליחה של ${what}`:`הוספה של ${what}`;$('bkGo').disabled=!n;$('bkGo').style.opacity=n?'':'.5';
+}
+function bkShow(title,info,note){
+  $('bkTitle').textContent=title;$('bkInfo').textContent=info;$('bkNote').textContent=note;
+  $('bkList').innerHTML=BK.items.map((x,i)=>`<label class="bkrow"><input type="checkbox" data-b="${i}" ${x.on?'checked':''}><span>${esc(x.r.name||'מתכון בלי שם')}</span>${x.tag?`<small>${esc(x.tag)}</small>`:''}</label>`).join('');
+  document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+  bkCount();$('dlgBook').showModal();
+}
+$('bookShare').addEventListener('click',()=>{
+  BK={mode:'out',items:recipes.map(r=>({r,on:true}))};
+  bkShow('שיתוף ספר מתכונים','בוחרים אילו מתכונים לשלוח. מי שמקבל צריך את האפליקציה "כמה לבקש?".','נשלחים המתכון, המצרכים, המוצרים וזמני העבודה. השכר, אחוז הרווח, העלויות הנוספות והאירועים לא נשלחים.');
+});
+/* called with the text of a received file, from the file button or straight from Android */
+function openBook(txt){
+  let d;try{d=JSON.parse(txt)}catch(e){}
+  if(!d||d.app!=='kama-levakesh'||!Array.isArray(d.recipes)){toast('זה לא ספר מתכונים של האפליקציה');return}
+  if(d.kind!=='book'){toast('זה קובץ גיבוי. משחזרים אותו בהגדרות.');return}
+  const seen=new Set(),list=d.recipes.slice(0,2000).map(bkRecipe).filter(r=>r&&!seen.has(r.id)&&seen.add(r.id));
+  const mine=new Map(recipes.map(r=>[r.id,r]));let same=0;const items=[];
+  for(const r of list){const o=mine.get(r.id);
+    if(o&&bkKey(o)===bkKey(r)){same++;continue}
+    items.push({r,on:!o,tag:o?'יחליף את שלך':''})}
+  if(!items.length){toast(list.length?'כל המתכונים מהספר הזה כבר אצלך':'אין מתכונים בקובץ');return}
+  BK={mode:'in',items};const upd=items.some(x=>x.tag);
+  bkShow('קיבלת ספר מתכונים!','בוחרים אילו מתכונים להוסיף לספר שלך.'+(same?` עוד ${same} כבר אצלך.`:''),
+    (upd?'מתכון שמסומן "יחליף את שלך" כבר קיים אצלך בגרסה אחרת. מסמנים אותו רק אם רוצים את הגרסה שהתקבלה. ':'')+'המחירים יחושבו לפי השכר והרווח שלך.');
+}
+window.sharedBook=openBook;
+$('bkList').addEventListener('change',e=>{const i=e.target.dataset.b;if(i==null)return;BK.items[i].on=e.target.checked;bkCount()});
+$('bkAll').addEventListener('change',e=>{const on=e.target.checked;BK.items.forEach(x=>x.on=on);$('bkList').querySelectorAll('input').forEach(x=>x.checked=on);bkCount()});
+$('bkNo').addEventListener('click',()=>$('dlgBook').close());
+$('bkGo').addEventListener('click',async()=>{
+  const pick=BK.items.filter(x=>x.on).map(x=>x.r);if(!pick.length)return;
+  if(BK.mode==='in'){
+    clearTimeout(svT);const now=Date.now(),ids=new Set(pick.map(r=>r.id));
+    pick.forEach(r=>{r.updated=now;delete TOMB[r.id]});
+    recipes=[...pick,...recipes.filter(r=>!ids.has(r.id))];cur=null;saveAll();
+    $('dlgBook').close();if(location.hash==='#book')renderList();else location.hash='book';
+    toast(pick.length===1?'המתכון נוסף לספר':`${pick.length} מתכונים נוספו לספר`);return;
+  }
+  const data=JSON.stringify({app:'kama-levakesh',kind:'book',v:1,saved:new Date().toISOString(),recipes:pick.map(r=>{const {id,name,text,rows,t1,t2,yield:y,kind}=bkRecipe(r);return{id,name,text,rows,t1,t2,yield:y,kind}})});
+  const name=`ספר מתכונים ${new Date().toLocaleDateString('he-IL').replace(/[^0-9]+/g,'-')}.json`,msg='שלחתי לך מתכונים מהאפליקציה "כמה לבקש?". פותחים את הקובץ עם האפליקציה, או בספר המתכונים ← הוספת ספר שקיבלתי.';
+  $('dlgBook').close();
+  if(window.Android){if(Android.shareFile)Android.shareFile(name,data,msg);else Android.saveFile(name,data);return}
+  const file=new File([data],name,{type:'application/json'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],text:msg});return}catch(e){if(e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.append(a);a.click();a.remove();toast('הקובץ ירד. אפשר לשלוח אותו.');
+});
+$('bookFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(f)openBook(await f.text())});
 
 aiApply();loadPrices();route();coachSoon(1600);setTimeout(()=>{autoBackup(false);if(G.on)syncNow(false)},1500);
 freshPrices();

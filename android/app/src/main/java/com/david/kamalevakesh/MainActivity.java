@@ -34,7 +34,8 @@ public class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> pickCallback;
     private byte[] pending;
-    private String sharedText;
+    private String sharedText, sharedBook;
+    private static final int MAX_BOOK = 10 * 1024 * 1024;
     private boolean loaded;
 
     @Override protected void onCreate(Bundle saved) {
@@ -107,13 +108,50 @@ public class MainActivity extends Activity {
     }
 
     private void takeShared(Intent intent) {
-        if (intent != null && Intent.ACTION_SEND.equals(intent.getAction())) {
+        if (intent == null) return;
+        /* a recipe book file: opened from WhatsApp or mail, or shared to the app */
+        Uri book = null;
+        if (Intent.ACTION_VIEW.equals(intent.getAction())) book = intent.getData();
+        else if (Intent.ACTION_SEND.equals(intent.getAction())) {
+            Object u = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+            if (u instanceof Uri) book = (Uri) u;
+        }
+        if (book != null) { readBook(book); return; }
+        if (Intent.ACTION_SEND.equals(intent.getAction())) {
             String t = intent.getStringExtra(Intent.EXTRA_TEXT);
             if (t != null && !t.trim().isEmpty()) { sharedText = t; deliverShared(); }
         }
     }
 
+    private void readBook(Uri u) {
+        if (!"content".equals(u.getScheme())) { toast("לא הצלחתי לפתוח את הקובץ"); return; }
+        new Thread(() -> {
+            String t = null;
+            try (InputStream in = getContentResolver().openInputStream(u)) {
+                java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+                byte[] b = new byte[16384];
+                int n;
+                while (in != null && (n = in.read(b)) > 0) {
+                    o.write(b, 0, n);
+                    if (o.size() > MAX_BOOK) throw new java.io.IOException("too big");
+                }
+                t = new String(o.toByteArray(), StandardCharsets.UTF_8);
+            } catch (Exception ignored) {}
+            final String book = t;
+            runOnUiThread(() -> {
+                if (book == null) { toast("לא הצלחתי לפתוח את הקובץ"); return; }
+                sharedBook = book;
+                deliverShared();
+            });
+        }).start();
+    }
+
     private void deliverShared() {
+        if (loaded && sharedBook != null) {
+            String b = sharedBook;
+            sharedBook = null;
+            web.evaluateJavascript("window.sharedBook&&window.sharedBook(" + JSONObject.quote(b) + ")", null);
+        }
         if (!loaded || sharedText == null) return;
         String t = sharedText;
         sharedText = null;
@@ -263,6 +301,25 @@ public class MainActivity extends Activity {
                 i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 runOnUiThread(() -> sendTo(i, pkg));
             } catch (Exception e) { runOnUiThread(() -> toast("לא הצלחתי לשתף את התמונה")); }
+        }
+        /** Shares a recipe book file, for example in WhatsApp. */
+        @JavascriptInterface public void shareFile(String name, String text, String msg) {
+            try {
+                File dir = new File(getCacheDir(), "cam");
+                dir.mkdirs();
+                File[] old = dir.listFiles((d, n) -> n.endsWith(".json"));
+                if (old != null) for (File f : old) f.delete();
+                String safe = new File(name).getName();
+                try (OutputStream o = new java.io.FileOutputStream(new File(dir, safe))) { o.write(text.getBytes(StandardCharsets.UTF_8)); }
+                Uri u = new Uri.Builder().scheme("content").authority(CamProvider.AUTH).appendPath(safe).build();
+                Intent i = new Intent(Intent.ACTION_SEND);
+                i.setType("application/json");
+                i.putExtra(Intent.EXTRA_STREAM, u);
+                i.putExtra(Intent.EXTRA_TEXT, msg);
+                i.setClipData(ClipData.newRawUri("", u));
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                runOnUiThread(() -> startActivity(Intent.createChooser(i, "שיתוף ספר מתכונים")));
+            } catch (Exception e) { runOnUiThread(() -> toast("לא הצלחתי לשתף את הספר")); }
         }
         @JavascriptInterface public void saveFile(String name, String text) {
             pending = text.getBytes(StandardCharsets.UTF_8);

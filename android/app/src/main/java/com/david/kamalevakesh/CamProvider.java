@@ -31,7 +31,7 @@ public class CamProvider extends ContentProvider {
         return ParcelFileDescriptor.open(f, m);
     }
 
-    @Override public String getType(Uri uri) { return "image/jpeg"; }
+    @Override public String getType(Uri uri) { return file(getContext(), uri).getName().endsWith(".json") ? "application/json" : "image/jpeg"; }
 
     @Override public Cursor query(Uri uri, String[] p, String s, String[] a, String o) {
         File f = file(getContext(), uri);
