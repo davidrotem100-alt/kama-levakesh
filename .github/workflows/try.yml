@@ -1,0 +1,25 @@
+name: Try build
+on:
+  push:
+    branches: [try-shared-book]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - name: Library API
+        run: |
+          ls $ANDROID_HOME/platforms $ANDROID_HOME/build-tools
+          curl -sfLO https://dl.google.com/dl/android/maven2/com/google/android/gms/play-services-auth/22.0.0/play-services-auth-22.0.0.aar
+          mkdir x && cd x && unzip -q ../play-services-auth-22.0.0.aar && cat AndroidManifest.xml META-INF/com/android/build/gradle/aar-metadata.properties
+          for c in 'AuthorizationRequest' 'AuthorizationRequest$Builder' 'AuthorizationRequest$ResourceParameter' 'AuthorizationRequest$Prompt' 'AuthorizationResult'; do javap -constants -cp classes.jar "com.google.android.gms.auth.api.identity.$c"; done
+      - name: Compile
+        run: |
+          python3 build.py
+          gradle -p android assembleDebug --no-daemon
