@@ -414,8 +414,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       <div class="bars" id="resBars"></div>
       <div class="facts" id="resFacts"></div>
       <div class="ptime"></div>
-      <div class="btns"><button class="btn" style="background:#fff;color:var(--acc)" id="shareQuote"><svg width="18" height="18"><use href="#i-share"/></svg>שיתוף הפירוט</button>
-        <button class="btn claude" id="askClaudeR"><svg width="18" height="18"><use href="#i-magic"/></svg>התייעצות עם <span class="ainame">Claude</span></button></div>
+      <div class="btns"><button class="btn w" style="background:#fff;color:var(--acc);flex-basis:100%" id="shareQuote"><svg width="18" height="18"><use href="#i-share"/></svg>הצעה ללקוח</button>
+        <button class="btn s w" style="color:var(--ink);flex-basis:100%" id="shareInner"><svg width="18" height="18"><use href="#i-file"/></svg>פירוט לעצמי</button>
+        <button class="btn claude w" style="flex-basis:100%" id="askClaudeR"><svg width="18" height="18"><use href="#i-magic"/></svg>התייעצות עם <span class="ainame">Claude</span></button></div>
     </div>
   </div>
 </section>
@@ -968,7 +969,8 @@ const TIPS=[
   ['#t1','כמה דקות עבודה לוקחת כמות אחת. בשדה הבא: כמות כפולה. ככה מחושב השכר.'],
   ['#yield','כמה יחידות או מנות יוצאות מכמות אחת.'],
   ['#nBatch','כמה כמויות מזמינים? המחיר מתעדכן, ומופיעות המלצות על אריזות חסכוניות.'],
-  ['#shareQuote','שולחים ללקוח פירוט של המחיר.'],
+  ['#shareQuote','שולחים ללקוח הצעה נקייה: שם המוצר, מספר היחידות והמחיר. בלי עלויות ובלי רווח.'],
+  ['#shareInner','הפירוט המלא בשבילך: מצרכים, עבודה ורווח. לא לשליחה ללקוח.'],
   ['#askClaudeR','מתלבטת במחיר? כל הנתונים נשלחים לאפליקציית ה-AI לעצה.'],
   ['#newEvent','פותחים הצעת מחיר חדשה לאירוע.'],
   ['#ePortions','כמה מנות בסך הכול. האפליקציה מחלקת אותן בין הקינוחים לבד.'],
@@ -1348,13 +1350,22 @@ $('askClaudeR').addEventListener('click',()=>{
   aiShare(L.join('\n'));
 });
 
-/* share the quote */
+/* the offer for the customer: only name, units and price. Costs, work, profit and quantities stay out */
 $('shareQuote').addEventListener('click',()=>{
-  const r=cur,c=calc(r),lines=[`${r.name||'מתכון'}`,``,`מחיר: ${ils(c.price)}`+(c.units?` (${ils(c.price/c.units)} ליחידה, ${c.units} יחידות)`:''),``,`מצרכים: ${ils(c.ingN)}`,`עבודה: ${Math.round(c.minutes)} דקות, ${ils(c.labor)}`];
+  const r=cur,c=calc(r);
+  if(c.missing&&!confirm(`המחיר חלקי: ${c.missing===1?'מצרך אחד לא נכלל':c.missing+' מצרכים לא נכללו'} בחישוב. לשלוח ללקוח בכל זאת?`))return;
+  const lines=[r.name||'הצעת מחיר',''];
+  if(c.units)lines.push(`מספר יחידות: ${c.units}`);
+  lines.push(`מחיר: ${ils(c.price)}`);
+  if(c.units)lines.push(`מחיר ליחידה: ${ils(c.price/c.units)}`);
+  shareOut(lines.join('\n'),'ההצעה הועתקה');
+});
+/* the full breakdown, for the baker only */
+$('shareInner').addEventListener('click',()=>{
+  const r=cur,c=calc(r),lines=['פירוט פנימי – לא לשליחה ללקוח','',`${r.name||'מתכון'}`,``,`מחיר: ${ils(c.price)}`+(c.units?` (${ils(c.price/c.units)} ליחידה, ${c.units} יחידות)`:''),``,`מצרכים: ${ils(c.ingN)}`,`עבודה: ${Math.round(c.minutes)} דקות, ${ils(c.labor)}`];
   if(c.extras)lines.push(`עלויות נוספות: ${ils(c.extras)}`);lines.push(`רווח: ${ils(c.profit)}`,``,'פירוט מצרכים:');
   r.rows.forEach(row=>{const p=live(row.prod),k=rowCost(row,p);lines.push(`• ${row.name} ${row.qty} ${UNITS.find(u=>u[0]===row.unit)?.[1]||''}: ${k==null?'—':ils(k*c.n)}`)});
-  const t=lines.join('\n');
-  if(window.Android&&Android.shareText)Android.shareText(t);else if(navigator.share)navigator.share({text:t}).catch(()=>{});else navigator.clipboard?.writeText(t).then(()=>toast('הפירוט הועתק'));
+  shareOut(lines.join('\n'),'הפירוט הועתק');
 });
 
 /* ================= event quote ================= */
@@ -1550,7 +1561,7 @@ $('askClaudeE').addEventListener('click',()=>{
 
 /* ================= bug reports, by email =================
    The address comes from the BUG_EMAIL setting at build time (see README). */
-const APP_VER='5.1',BUG_SUBJ='דיווח תקלה – כמה לבקש?';
+const APP_VER='5.2',BUG_SUBJ='דיווח תקלה – כמה לבקש?';
 const errs=store.get('errlog',[]);
 const logErr=m=>{errs.push(new Date().toISOString().slice(0,16)+' #'+location.hash.slice(1)+' '+String(m).slice(0,180));errs.splice(0,errs.length-10);store.set('errlog',errs)};
 addEventListener('error',e=>logErr(e.message+(e.filename?' @'+e.filename.split('/').pop()+':'+e.lineno:'')));
