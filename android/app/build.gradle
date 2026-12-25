@@ -1,13 +1,13 @@
 plugins { id 'com.android.application' }
 android {
     namespace 'com.david.kamalevakesh'
-    compileSdk 34
+    compileSdk 36
     defaultConfig {
         applicationId 'com.david.kamalevakesh'
         minSdk 24
-        targetSdk 34
-        versionCode 18
-        versionName '5.2'
+        targetSdk 36
+        versionCode 19
+        versionName '5.3'
     }
     signingConfigs {
         release {

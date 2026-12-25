@@ -527,6 +527,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       <button class="btn s w bugBtn"><svg width="18" height="18"><use href="#i-bug"/></svg>דיווח על תקלה</button>
     </div>
     <div class="step">
+      <h3>פרטיות ותנאים</h3>
+      <div class="btns"><button class="btn s" data-doc="privacy.html">מדיניות פרטיות</button><button class="btn s" data-doc="terms.html">תנאי שימוש</button></div>
+    </div>
+    <div class="step">
       <h3>גיבוי</h3>
       <p>לפני שמוחקים או מחליפים את האפליקציה, שומרים גיבוי של כל המתכונים, ואז משחזרים אותו.</p>
       <div class="btns"><button class="btn s" id="bkShare"><svg width="18" height="18"><use href="#i-share"/></svg>שמירת גיבוי</button>
@@ -1605,12 +1609,15 @@ $('askClaudeE').addEventListener('click',()=>{
 
 /* ================= bug reports, by email =================
    The address comes from the BUG_EMAIL setting at build time (see README). */
-const APP_VER='5.2',BUG_SUBJ='דיווח תקלה – כמה לבקש?';
+const APP_VER='5.3',BUG_SUBJ='דיווח תקלה – כמה לבקש?';
 const errs=store.get('errlog',[]);
 const logErr=m=>{errs.push(new Date().toISOString().slice(0,16)+' #'+location.hash.slice(1)+' '+String(m).slice(0,180));errs.splice(0,errs.length-10);store.set('errlog',errs)};
 addEventListener('error',e=>logErr(e.message+(e.filename?' @'+e.filename.split('/').pop()+':'+e.lineno:'')));
 addEventListener('unhandledrejection',e=>logErr('promise: '+(e.reason&&e.reason.message||e.reason)));
 document.querySelectorAll('.bugBtn').forEach(b=>b.addEventListener('click',()=>{$('bugTxt').value='';$('dlgBug').showModal()}));
+document.querySelectorAll('[data-doc]').forEach(b=>b.addEventListener('click',()=>{
+  const u='https://davidrotem100-alt.github.io/kama-levakesh/'+b.dataset.doc;
+  if(window.Android&&Android.openUrl)Android.openUrl(u);else window.open(u,'_blank','noopener')}));
 $('bugClose').addEventListener('click',()=>$('dlgBug').close());
 $('bugSend').addEventListener('click',()=>{
   const t=$('bugTxt').value.trim();if(!t){toast('כותבים בקצרה מה קרה');$('bugTxt').focus();return}
